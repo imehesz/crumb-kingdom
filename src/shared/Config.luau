@@ -84,12 +84,12 @@ Config.Rarity = {
 }
 local rgb = Color3.fromRGB
 Config.Ants = {
-	{ Name = "Worker", Rarity = "Common", Chance = 45, Power = 1, Interval = 2.4, Size = 1, BellyScale = 1, Color = rgb(140, 66, 42), BellyColor = rgb(110, 48, 34) },
-	{ Name = "Runner", Rarity = "Common", Chance = 27, Power = 1, Interval = 1.5, Size = 0.85, BellyScale = 0.75, Color = rgb(206, 110, 48), LegColor = rgb(222, 118, 44), BellyColor = rgb(236, 150, 70) },
-	{ Name = "Hauler", Rarity = "Uncommon", Chance = 16, Power = 2, Interval = 2.6, BellyBonus = 15, Size = 1.35, BellyScale = 1.05, Color = rgb(64, 92, 60), LegColor = rgb(108, 122, 66), BellyColor = rgb(104, 160, 82) },
-	{ Name = "Sweet Tooth", Rarity = "Rare", Chance = 8, Power = 2, Interval = 1.8, Favorite = "Sugar Spill", Size = 1.05, BellyScale = 1.1, Color = rgb(245, 245, 255), LegColor = rgb(246, 176, 200), BellyColor = rgb(255, 140, 190) },
-	{ Name = "Honeypot", Rarity = "Epic", Chance = 3, Power = 4, Interval = 2.2, BellyBonus = 50, Size = 1.15, BellyScale = 1.7, Color = rgb(92, 48, 110), LegColor = rgb(80, 42, 104), BellyColor = rgb(255, 176, 40) },
-	{ Name = "Golden Ant", Rarity = "Legendary", Chance = 1, Power = 8, Interval = 1.6, BellyBonus = 60, Size = 1.4, BellyScale = 1.1, Color = rgb(255, 196, 50), BellyColor = rgb(255, 226, 120), Material = Enum.Material.Metal, Crown = true },
+	{ Name = "Worker", Fight = 1, Rarity = "Common", Chance = 45, Power = 1, Interval = 2.4, Size = 1, BellyScale = 1, Color = rgb(140, 66, 42), BellyColor = rgb(110, 48, 34) },
+	{ Name = "Runner", Fight = 1, Rarity = "Common", Chance = 27, Power = 1, Interval = 1.5, Size = 0.85, BellyScale = 0.75, Color = rgb(206, 110, 48), LegColor = rgb(222, 118, 44), BellyColor = rgb(236, 150, 70) },
+	{ Name = "Hauler", Fight = 5, Rarity = "Uncommon", Chance = 16, Power = 2, Interval = 2.6, BellyBonus = 15, Size = 1.35, BellyScale = 1.05, Color = rgb(64, 92, 60), LegColor = rgb(108, 122, 66), BellyColor = rgb(104, 160, 82) },
+	{ Name = "Sweet Tooth", Fight = 2, Rarity = "Rare", Chance = 8, Power = 2, Interval = 1.8, Favorite = "Sugar Spill", Size = 1.05, BellyScale = 1.1, Color = rgb(245, 245, 255), LegColor = rgb(246, 176, 200), BellyColor = rgb(255, 140, 190) },
+	{ Name = "Honeypot", Fight = 3, Rarity = "Epic", Chance = 3, Power = 4, Interval = 2.2, BellyBonus = 50, Size = 1.15, BellyScale = 1.7, Color = rgb(92, 48, 110), LegColor = rgb(80, 42, 104), BellyColor = rgb(255, 176, 40) },
+	{ Name = "Golden Ant", Fight = 8, Rarity = "Legendary", Chance = 1, Power = 8, Interval = 1.6, BellyBonus = 60, Size = 1.4, BellyScale = 1.1, Color = rgb(255, 196, 50), BellyColor = rgb(255, 226, 120), Material = Enum.Material.Metal, Crown = true },
 }
 Config.MaxAnts = 12
 -- TEMPORARY, for testing: start with one of every ant. Only works in Studio, never for real players.
@@ -127,6 +127,18 @@ function Config.aphidDrops(aphid, now: number): number
 	local drops = math.clamp(math.floor((now - aphid.Milked) / Config.Aphids.DropSeconds), 0, Config.Aphids.MaxDrops)
 	return drops * Config.Aphids.Kinds[aphid.Kind].Yield
 end
+
+-- Beetles guard every field but the first. Seconds and studs; Fight on each ant is its damage per hit.
+Config.Beetles = {
+	Sight = 17, Warning = 0.9, ChargeSpeed = 44, ChargeLength = 30, Dizzy = 1.8, WalkSpeed = 7,
+	BiteReach = 6, Respawn = 45, GemChance = 0.35,
+	Guards = {
+		{ Field = "Berry Bramble", Health = 60, Damage = 15, Food = 40, Gems = 2, Length = 8 },
+		{ Field = "Sugar Spill", Health = 150, Damage = 20, Food = 110, Gems = 4, Length = 9 },
+		{ Field = "Picnic Blanket", Health = 350, Damage = 25, Food = 300, Gems = 8, Length = 10 },
+		{ Field = "Honey Puddle", Health = 750, Damage = 30, Food = 800, Gems = 15, Length = 11.5 },
+	},
+}
 
 -- The Dig Site: a box of layered earth east of its room. Bottom = where a layer ends.
 Config.Dig = {

@@ -17,6 +17,7 @@ for _, def in Config.Ants do defs[def.Name] = def end
 local function describe(def)
 	local text = string.format("Gathers %d every %.1fs", def.Power, def.Interval)
 	if def.BellyBonus then text ..= `, +{def.BellyBonus} belly` end
+	if def.Fight >= 5 then text ..= ", strong fighter" end
 	if def.Favorite then text ..= `, double in the {def.Favorite}` end
 	return text
 end

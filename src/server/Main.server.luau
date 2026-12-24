@@ -11,6 +11,7 @@ local Quests = require(script.Parent.Quests)
 local Save = require(script.Parent.Save)
 local Belly = require(script.Parent.Belly)
 local Aphids = require(script.Parent.Aphids)
+local Beetles = require(script.Parent.Beetles)
 
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
@@ -25,6 +26,7 @@ local Hatched, AntWork = remote("Hatched"), remote("AntWork")
 local Dig, Dug, Home = remote("Dig"), remote("Dug"), remote("Home")
 local Dialog = remote("Dialog")
 local Milk, DropAphid = remote("Milk"), remote("DropAphid")
+local Hurt = remote("Hurt")
 local StartOver = RunService:IsStudio() and remote("StartOver") or nil
 remotes.Parent = ReplicatedStorage
 
@@ -115,6 +117,8 @@ Bite.OnServerEvent:Connect(function(player)
 	local capacity = player:GetAttribute("Belly")
 	if not root or not capacity then return end
 	lastBite[player] = now
+	local foe = Beetles.near(player, root.Position + root.CFrame.LookVector * 2)
+	if foe then Beetles.hit(player, foe, player:GetAttribute("Jaws")) return end
 	local carry = player:GetAttribute("Carry")
 	local gained, pos, color, where = Fields.bite(root.Position + root.CFrame.LookVector * 2, player:GetAttribute("Jaws"), capacity - carry, player:GetAttribute("AntCount") or 0)
 	if gained > 0 then
@@ -155,10 +159,11 @@ antApi = {
 	dialog = Dialog, quest = Quests.event, giveAnt = function(player, kind) task.spawn(Ants.give, player, kind, antApi) end,
 	dig = Dig, dug = Dug, home = Home,
 	notice = Notice, hatched = Hatched, antWork = AntWork, gathered = Gathered,
-	isFeasting = Aphids.isFeasting,
+	isFeasting = Aphids.isFeasting, hurt = Hurt, foeOf = Beetles.foe, hitBeetle = Beetles.hit,
 }
 Fields.start()
 Aphids.start(antApi, Milk, DropAphid)
+Beetles.start(antApi)
 Ants.start(antApi)
 task.spawn(DigSite.start, antApi)
 Quests.start(antApi)
@@ -177,6 +182,7 @@ Players.PlayerRemoving:Connect(function(player)
 	Quests.remove(player)
 	Belly.remove(player)
 	Aphids.remove(player)
+	Beetles.remove(player)
 	if data then Save.release(player, data) end
 end)
 for _, player in Players:GetPlayers() do task.spawn(onPlayer, player) end

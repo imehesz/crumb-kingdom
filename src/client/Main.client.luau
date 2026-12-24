@@ -14,6 +14,7 @@ local QuestUi = require(script.Parent:WaitForChild("QuestUi"))
 local Characters = require(script.Parent:WaitForChild("Characters"))
 local Daylight = require(script.Parent:WaitForChild("Daylight"))
 local Herd = require(script.Parent:WaitForChild("Herd"))
+local BeetleView = require(script.Parent:WaitForChild("BeetleView"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local W = Config.World
 
@@ -23,6 +24,7 @@ task.spawn(AntUi.start, remotes:WaitForChild("Hatched"))
 task.spawn(QuestUi.start, remotes)
 Characters.start()
 Daylight.start()
+task.spawn(BeetleView.start, remotes:WaitForChild("Hurt"))
 
 -- Input: one Bite action for mouse, keyboard, gamepad and touch
 local inputs = Instance.new("Folder")
@@ -95,7 +97,7 @@ RunService.Heartbeat:Connect(function()
 	chomp()
 	if Config.inDigZone(rootPart().Position) then
 		nextBite = os.clock() + Digging.bite(rootPart())
-	elseif player:GetAttribute("Carry") >= player:GetAttribute("Belly") then
+	elseif player:GetAttribute("Carry") >= player:GetAttribute("Belly") and not BeetleView.near(rootPart(), Config.Beetles.BiteReach) then
 		Hud.notice("Belly full! Take it down to the pantry")
 	else
 		remotes.Bite:FireServer()

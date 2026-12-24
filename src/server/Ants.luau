@@ -163,6 +163,15 @@ local function work(player, id, ant, root, api)
 	end)
 end
 
+local function fight(player, id, ant, foe, pos, api)
+	ant.nextAt = os.clock() + ant.def.Interval * rng:NextNumber(0.9, 1.1) / (api.isFeasting(player) and Config.Aphids.FeastSpeed or 1)
+	local side = rng:NextNumber(0, math.pi * 2)
+	api.antWork:FireAllClients(player.UserId, id, pos + Vector3.new(math.cos(side) * 3.5, 0.8, math.sin(side) * 3.5))
+	task.delay(Config.AntTravel * 0.6, function()
+		if squads[player] and squads[player][id] then api.hitBeetle(player, foe, ant.def.Fight) end
+	end)
+end
+
 local function oddsBoard(board, title, entries, total)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face, gui.SizingMode, gui.PixelsPerStud = Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.PixelsPerStud, 40
@@ -202,9 +211,13 @@ function Ants.start(api)
 			local now = os.clock()
 			for player, squad in squads do
 				local root = api.rootOf(player)
-				if root and (player:GetAttribute("Carry") or 0) < (player:GetAttribute("Belly") or 0) then
+				local foe, foePos
+				if root then foe, foePos = api.foeOf(player, root) end
+				local hungry = (player:GetAttribute("Carry") or 0) < (player:GetAttribute("Belly") or 0)
+				if root and (foe or hungry) then
 					for id, ant in squad do
-						if now >= ant.nextAt then work(player, id, ant, root, api) end
+						if now < ant.nextAt then continue end
+						if foe then fight(player, id, ant, foe, foePos, api) else work(player, id, ant, root, api) end
 					end
 				end
 			end

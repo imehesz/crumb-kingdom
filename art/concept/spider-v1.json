@@ -1,0 +1,29 @@
+[
+  {
+    "created_at": "2026-12-24T19:40:52.4549Z",
+    "display_name": "Nano Banana Pro",
+    "id": "1a3ce577-c093-46fc-ae80-336f1e5af749",
+    "job_type": "nano_banana_pro",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_194052_1a3ce577-c093-46fc-ae80-336f1e5af749_min.webp",
+    "params": {
+      "application": null,
+      "aspect_ratio": "16:9",
+      "batch_size": 1,
+      "height": 768,
+      "input_image": null,
+      "input_images": [
+        {
+          "id": "01635560-869e-4454-96f7-823fdb0d2977",
+          "type": "media_input",
+          "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/01635560-869e-4454-96f7-823fdb0d2977.png"
+        }
+      ],
+      "prompt": "Character design sheet: three different design options for a SPIDER QUEEN, the big boss of a family video game. Impressive and a bit spooky but still toy-like and suitable for kids. All have a big round belly, eight thick legs, several shiny eyes with two large main ones and small rounded fangs. Left: dark violet fuzzy tarantula with glowing teal stripes and a crooked silver crown. Middle: glossy black spider with a red gem shaped mark on the belly and long elegant legs. Right: mossy grey green spider with tiny mushrooms and cobwebs on its back. Same art style as the reference picture: smooth vinyl-toy 3D game characters, soft studio light, big glossy black eyes with a white highlight, chunky simple shapes, clean plain light grey background. Three separate designs side by side, evenly spaced, each fully visible, each in the same three-quarter view facing left, no overlap, no text, no labels, no other creatures.",
+      "resolution": "1k",
+      "surface": null,
+      "width": 1376
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_194052_1a3ce577-c093-46fc-ae80-336f1e5af749.png",
+    "status": "completed"
+  }
+]

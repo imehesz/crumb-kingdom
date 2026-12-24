@@ -1,0 +1,29 @@
+[
+  {
+    "created_at": "2026-12-24T19:40:51.877828Z",
+    "display_name": "Nano Banana Pro",
+    "id": "47f963db-af20-493d-b252-74472974c7eb",
+    "job_type": "nano_banana_pro",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_194051_47f963db-af20-493d-b252-74472974c7eb_min.webp",
+    "params": {
+      "application": null,
+      "aspect_ratio": "16:9",
+      "batch_size": 1,
+      "height": 768,
+      "input_image": null,
+      "input_images": [
+        {
+          "id": "01635560-869e-4454-96f7-823fdb0d2977",
+          "type": "media_input",
+          "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/01635560-869e-4454-96f7-823fdb0d2977.png"
+        }
+      ],
+      "prompt": "Character design sheet: three different design options for a sneaky RAIDER LADYBUG, a hungry night thief in a family video game. Mischievous and funny, not scary. All have a round shell, black head, short antennae with ball tips, six short black legs and a cheeky smirk. Left: dark midnight purple shell with pale yellow spots and a black bandit mask. Middle: black shell with glowing orange spots and a small dark hooded cloak. Right: dark maroon shell with black spots, an eye patch and a little empty sack tied to its back. Same art style as the reference picture: smooth vinyl-toy 3D game characters, soft studio light, big glossy black eyes with a white highlight, chunky simple shapes, clean plain light grey background. Three separate designs side by side, evenly spaced, each fully visible, each in the same three-quarter view facing left, no overlap, no text, no labels, no other creatures.",
+      "resolution": "1k",
+      "surface": null,
+      "width": 1376
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_194051_47f963db-af20-493d-b252-74472974c7eb.png",
+    "status": "completed"
+  }
+]
