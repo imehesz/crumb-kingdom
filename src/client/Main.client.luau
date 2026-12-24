@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local AntSquad = require(script.Parent:WaitForChild("AntSquad"))
 local AntUi = require(script.Parent:WaitForChild("AntUi"))
+local Digging = require(script.Parent:WaitForChild("Digging"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local W = Config.World
 
@@ -34,7 +35,16 @@ end
 local touch = Instance.new("InputBinding")
 touch.UIButton = Hud.BiteButton
 touch.Parent = biteAction
+local homeAction = Instance.new("InputAction")
+homeAction.Name = "ClimbOut"
+homeAction.Parent = context
+for _, key in { Enum.KeyCode.H, Enum.KeyCode.DPadUp } do
+	local b = Instance.new("InputBinding")
+	b.KeyCode = key
+	b.Parent = homeAction
+end
 inputs.Parent = ReplicatedStorage
+homeAction.Pressed:Connect(Digging.start(remotes))
 
 local function refreshInput()
 	Hud.BiteButton.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Touch
@@ -65,7 +75,9 @@ RunService.Heartbeat:Connect(function()
 	if not biteAction:GetState() or AntUi.isOpen() or os.clock() < nextBite or not rootPart() then return end
 	nextBite = os.clock() + Config.Gather.Cooldown
 	chomp()
-	if player:GetAttribute("Carry") >= player:GetAttribute("Belly") then
+	if Config.inDigZone(rootPart().Position) then
+		nextBite = os.clock() + Digging.bite(rootPart())
+	elseif player:GetAttribute("Carry") >= player:GetAttribute("Belly") then
 		Hud.notice("Belly full! Take it down to the pantry")
 	else
 		remotes.Bite:FireServer()
@@ -81,15 +93,23 @@ local function refreshPrompt(key, prompt)
 	local level = player:GetAttribute(key .. "Level") or 1
 	local nextLevel = def.Levels[level + 1]
 	prompt.ObjectText = `{def.Title} (level {level})`
-	prompt.ActionText = nextLevel and `Upgrade for {nextLevel.Cost} food` or "Maxed out"
+	prompt.ActionText = nextLevel and `Upgrade for {nextLevel.Cost} {(def.Currency or "Food"):lower()}` or "Maxed out"
 end
 local function refreshNest(prompt)
 	local full = (player:GetAttribute("AntCount") or 0) >= Config.MaxAnts
 	prompt.ObjectText = full and "Ant egg (squad full: replaces your weakest)" or "Ant egg"
 	prompt.ActionText = `Hatch for {player:GetAttribute("EggCost") or "?"} food`
 end
+local function refreshRoyal(prompt)
+	prompt.ObjectText = "Royal egg: rare ants or better"
+	prompt.ActionText = `Hatch for {player:GetAttribute("RoyalCost") or "?"} gems`
+end
 local function watchPrompt(d)
 	local station = d:IsA("ProximityPrompt") and d.Parent and d.Parent.Parent
+	if station and station.Name == "RoyalNest" then
+		refreshRoyal(d)
+		player:GetAttributeChangedSignal("RoyalCost"):Connect(function() refreshRoyal(d) end)
+	end
 	if station and station.Name == "Nest" then
 		refreshNest(d)
 		player:GetAttributeChangedSignal("EggCost"):Connect(function() refreshNest(d) end)
@@ -120,6 +140,7 @@ local upgradeCost = math.huge
 while true do
 	task.wait(0.2)
 	local root = rootPart()
+	local digGoal = Digging.update(root)
 	if not root then beam.Enabled = false continue end
 	local pos = root.Position
 	local under = pos.Y < W.UndergroundY
@@ -134,12 +155,14 @@ while true do
 	upgradeCost = math.huge
 	for key, def in Config.Upgrades do
 		local nextLevel = def.Levels[(player:GetAttribute(key .. "Level") or 1) + 1]
-		if nextLevel then upgradeCost = math.min(upgradeCost, nextLevel.Cost) end
+		if nextLevel and not def.Currency then upgradeCost = math.min(upgradeCost, nextLevel.Cost) end
 	end
 	local carry, cap, food = player:GetAttribute("Carry") or 0, player:GetAttribute("Belly") or 1, player:GetAttribute("Food") or 0
 	local antCount = player:GetAttribute("AntCount") or 0
 	local aim
-	if carry >= cap or (under and carry > 0) then
+	if digGoal then
+		Hud.goal(digGoal)
+	elseif carry >= cap or (under and carry > 0) then
 		aim = under and W.PantryPad or W.TunnelMouth
 		Hud.goal(under and "Stand on the leaf to stock the pantry" or "Belly full! Head down into the anthill")
 	elseif antCount < Config.MaxAnts and food >= (player:GetAttribute("EggCost") or math.huge) then
@@ -152,7 +175,7 @@ while true do
 		local how = UserInputService.PreferredInput == Enum.PreferredInput.Touch and "Hold BITE"
 			or UserInputService.PreferredInput == Enum.PreferredInput.Gamepad and "Hold the right trigger" or "Hold the mouse button"
 		if under then
-			Hud.goal("Climb back up and gather more food")
+			Hud.goal("Dig for gems at the Dig Site, or climb up for more food")
 		else
 			Hud.goal(how .. " in a food field to gather")
 			if carry == 0 and food == 0 then aim = Config.Fields[1].Center + Vector3.new(0, 2, 0) end

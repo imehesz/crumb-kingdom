@@ -18,13 +18,13 @@ for i, def in Config.Ants do
 	totalWeight += def.Chance
 end
 
-local function roll()
-	local r = rng:NextNumber(0, totalWeight)
-	for _, def in Config.Ants do
-		r -= def.Chance
-		if r <= 0 then return def end
+local function roll(list, total)
+	local r = rng:NextNumber(0, total)
+	for _, entry in list do
+		r -= entry.Chance
+		if r <= 0 then return defs[entry.Name] end
 	end
-	return Config.Ants[1]
+	return defs[list[1].Name]
 end
 
 local function count(player)
@@ -48,6 +48,7 @@ local function refresh(player, api)
 	player:SetAttribute("AntCount", count(player))
 	player:SetAttribute("BellyBonus", bonus)
 	player:SetAttribute("EggCost", Config.eggCost(player:GetAttribute("EggsHatched")))
+	player:SetAttribute("RoyalCost", Config.royalCost(player:GetAttribute("RoyalHatched")))
 	api.refreshStats(player)
 end
 
@@ -57,6 +58,7 @@ function Ants.setup(player, api)
 	folder.Name = "Ants"
 	folder.Parent = player
 	player:SetAttribute("EggsHatched", 0)
+	player:SetAttribute("RoyalHatched", 0)
 	if Config.TestSquad and RunService:IsStudio() then
 		for _, def in Config.Ants do addAnt(player, def) end
 	end
@@ -67,18 +69,19 @@ function Ants.remove(player)
 	squads[player], hatching[player] = nil, nil
 end
 
-local function hatch(player, api)
+local function hatch(player, api, royal)
 	if hatching[player] or not squads[player] then return end
-	local cost, food = player:GetAttribute("EggCost"), player:GetAttribute("Food")
-	if food < cost then
-		api.notice:FireClient(player, `Need {cost - food} more food for an egg`)
+	local currency, counter = royal and "Gems" or "Food", royal and "RoyalHatched" or "EggsHatched"
+	local cost, have = player:GetAttribute(royal and "RoyalCost" or "EggCost"), player:GetAttribute(currency)
+	if have < cost then
+		api.notice:FireClient(player, `Need {cost - have} more {currency:lower()} for {royal and "a royal" or "an"} egg`)
 		return
 	end
 	hatching[player] = true
-	player:SetAttribute("Food", food - cost)
-	player:SetAttribute("EggsHatched", player:GetAttribute("EggsHatched") + 1)
+	player:SetAttribute(currency, have - cost)
+	player:SetAttribute(counter, player:GetAttribute(counter) + 1)
 
-	local def = roll()
+	local def = if royal then roll(Config.RoyalEgg, 100) else roll(Config.Ants, totalWeight)
 	local note, join = nil, true
 	if count(player) >= Config.MaxAnts then
 		local weakest
@@ -92,8 +95,8 @@ local function hatch(player, api)
 			note = `Replaced your {old.def.Name}`
 		else
 			local refund = math.floor(cost / 2)
-			player:SetAttribute("Food", player:GetAttribute("Food") + refund)
-			note, join = `Squad is full of better ants. {refund} food back`, false
+			player:SetAttribute(currency, player:GetAttribute(currency) + refund)
+			note, join = `Squad is full of better ants. {refund} {currency:lower()} back`, false
 		end
 	end
 	api.hatched:FireClient(player, def.Name, note)
@@ -122,7 +125,7 @@ local function work(player, id, ant, root, api)
 	end)
 end
 
-local function oddsBoard(board)
+local function oddsBoard(board, title, entries, total)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face, gui.SizingMode, gui.PixelsPerStud = Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.PixelsPerStud, 40
 	gui.LightInfluence = 0
@@ -130,7 +133,7 @@ local function oddsBoard(board)
 	list.Parent = gui
 	local function row(text, color)
 		local t = Instance.new("TextLabel")
-		t.Size, t.BackgroundTransparency = UDim2.fromScale(1, 1 / (#Config.Ants + 1)), 1
+		t.Size, t.BackgroundTransparency = UDim2.fromScale(1, 1 / (#entries + 1)), 1
 		t.FontFace, t.TextScaled, t.Text, t.TextColor3 = Font.fromEnum(Enum.Font.FredokaOne), true, text, color
 		local pad = Instance.new("UIPadding")
 		pad.PaddingTop, pad.PaddingBottom = UDim.new(0.12, 0), UDim.new(0.12, 0)
@@ -138,9 +141,9 @@ local function oddsBoard(board)
 		pad.Parent = t
 		t.Parent = gui
 	end
-	row("Hatch chances", Color3.fromRGB(255, 243, 219))
-	for _, def in Config.Ants do
-		row(string.format("%s  %g%%", def.Name, def.Chance / totalWeight * 100), Config.Rarity[def.Rarity])
+	row(title, Color3.fromRGB(255, 243, 219))
+	for _, entry in entries do
+		row(string.format("%s  %g%%", entry.Name, entry.Chance / total * 100), Config.Rarity[defs[entry.Name].Rarity])
 	end
 	gui.Parent = board
 end
@@ -148,8 +151,11 @@ end
 -- api: rootOf, setCarry, refreshStats, notice, hatched, antWork, gathered
 function Ants.start(api)
 	task.spawn(function()
-		local nest = workspace:WaitForChild("World"):WaitForChild("Stations"):WaitForChild("Nest")
-		oddsBoard(nest:WaitForChild("OddsBoard"))
+		local stations = workspace:WaitForChild("World"):WaitForChild("Stations")
+		local nest, royal = stations:WaitForChild("Nest"), stations:WaitForChild("RoyalNest")
+		oddsBoard(nest:WaitForChild("OddsBoard"), "Hatch chances", Config.Ants, totalWeight)
+		oddsBoard(royal:WaitForChild("OddsBoard"), "Royal egg chances", Config.RoyalEgg, 100)
+		royal:WaitForChild("Base"):WaitForChild("Prompt").Triggered:Connect(function(player) hatch(player, api, true) end)
 		nest:WaitForChild("Base"):WaitForChild("Prompt").Triggered:Connect(function(player) hatch(player, api) end)
 	end)
 	task.spawn(function()

@@ -53,6 +53,13 @@ Config.Upgrades = {
 			{ Cost = 900, Value = 7 }, { Cost = 2400, Value = 10 }, { Cost = 6000, Value = 14 },
 		},
 	},
+	Claws = {
+		Title = "Stronger Claws", Currency = "Gems", -- Value = tunnel radius; level n digs layer n
+		Levels = {
+			{ Cost = 0, Value = 5.6 }, { Cost = 20, Value = 6 }, { Cost = 90, Value = 6.4 },
+			{ Cost = 320, Value = 6.8 }, { Cost = 900, Value = 7.6 },
+		},
+	},
 }
 
 -- Ants, most common first. Chance is in percent and is shown on the Nursery board.
@@ -78,6 +85,50 @@ Config.HatchTime = 1.6
 
 function Config.eggCost(hatched: number): number
 	return math.floor(25 * 1.42 ^ math.min(hatched, 16))
+end
+
+-- Royal eggs cost gems and only hold the three rarest ants. Chances are in percent and shown on the board.
+Config.RoyalEgg = {
+	{ Name = "Sweet Tooth", Chance = 60 }, { Name = "Honeypot", Chance = 30 }, { Name = "Golden Ant", Chance = 10 },
+}
+function Config.royalCost(hatched: number): number
+	return math.floor(40 * 1.3 ^ math.min(hatched, 12))
+end
+
+-- The Dig Site: a box of layered earth east of its room. Bottom = where a layer ends.
+Config.Dig = {
+	Min = Vector3.new(96, -200, -244), Max = Vector3.new(244, -24, -4),
+	Room = Vector3.new(95, -44, -125), Home = Vector3.new(90, -50, -125),
+	Layers = {
+		{ Name = "Soil", Bottom = -76, Bites = 3, Material = Enum.Material.Ground, Color = rgb(112, 82, 56),
+			Gems = { { Name = "Amber", Value = 1, Weight = 75, Color = rgb(255, 160, 40) }, { Name = "Quartz", Value = 3, Weight = 25, Color = rgb(255, 120, 190) } } },
+		{ Name = "Clay", Bottom = -108, Bites = 3, Material = Enum.Material.Sandstone, Color = rgb(170, 110, 76),
+			Gems = { { Name = "Quartz", Value = 3, Weight = 65, Color = rgb(255, 120, 190) }, { Name = "Topaz", Value = 7, Weight = 35, Color = rgb(255, 225, 50) } } },
+		{ Name = "Stone", Bottom = -150, Bites = 4, Material = Enum.Material.Slate, Color = rgb(110, 114, 124),
+			Gems = { { Name = "Sapphire", Value = 10, Weight = 65, Color = rgb(50, 120, 255) }, { Name = "Ruby", Value = 22, Weight = 35, Color = rgb(255, 40, 70) } } },
+		{ Name = "Crystal rock", Bottom = -200, Bites = 5, Material = Enum.Material.Basalt, Color = rgb(70, 60, 90),
+			Gems = { { Name = "Emerald", Value = 30, Weight = 75, Color = rgb(40, 230, 110) }, { Name = "Diamond", Value = 80, Weight = 25, Color = rgb(170, 240, 255) } } },
+	},
+	Cooldown = 0.3, -- seconds per bite; each claws level above the layer saves one bite
+	VeinEvery = 1000, -- cubic studs dug per vein of gems, on average
+	Chambers = { 1, 1, 2, 2, 3, 3, 4 }, -- which layer each hidden chamber is in
+	GeodeBonus = 10, SenseRange = 60,
+	ResetTime = 15 * 60, ResetWarning = 20, ResetShare = 0.3,
+}
+
+function Config.digLayer(y: number)
+	for i, layer in Config.Dig.Layers do
+		if y > layer.Bottom then return layer, i end
+	end
+	return Config.Dig.Layers[#Config.Dig.Layers], #Config.Dig.Layers
+end
+-- Where a bite lands. Level digging keeps the tunnel floor under your feet; aiming down makes a ramp.
+function Config.digCenter(from: Vector3, dir: Vector3, radius: number): Vector3
+	return from + dir * radius * 0.6 + Vector3.new(0, (radius - 5.5) * math.clamp(1 + dir.Y * 2.5, 0, 1), 0)
+end
+function Config.inDigZone(pos: Vector3): boolean
+	local lo, hi = Config.Dig.Min, Config.Dig.Max
+	return pos.X > 98 and pos.X < hi.X + 5 and pos.Y > lo.Y - 5 and pos.Y < hi.Y and pos.Z > lo.Z - 5 and pos.Z < hi.Z + 5
 end
 
 return Config

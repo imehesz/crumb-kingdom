@@ -198,7 +198,7 @@ return function()
 		local c = V(0, -2, 20):Lerp(V(0, -47, -95), (i + 0.3) / 6)
 		glowshroom(c + V(i % 2 == 0 and 5.5 or -5.5, -6.5, 0), 3, GLOW[i % 2 + 1])
 	end
-	for i, p in { V(-30, -56, -108), V(30, -56, -108), V(-34, -56, -142), V(34, -56, -142), V(-14, -56, -166), V(14, -56, -166), V(-95, -56, -138), V(-104, -56, -114), V(95, -56, -138), V(104, -56, -114) } do
+	for i, p in { V(-30, -56, -108), V(30, -56, -108), V(-34, -56, -142), V(34, -56, -142), V(-14, -56, -166), V(14, -56, -166), V(-95, -56, -138), V(-104, -56, -114), V(106, -56, -137), V(106, -56, -113) } do
 		glowshroom(p, rng:NextNumber(5, 8), GLOW[i % 3 + 1])
 	end
 	for _ = 1, 16 do -- roots hanging from the ceiling
@@ -257,9 +257,6 @@ return function()
 		light(part(jaws, V(1, 5, 1.4), jc * C(s * 1.4, 0, 0) * A(0, 0, s * 0.35), RGB(120, 210, 255), M.Neon), RGB(120, 210, 255), 14, 1)
 	end
 
-	local function room(text, x)
-		sign(part(colony, V(1, 1, 1), C(x, -46, -125), RGB(0, 0, 0), nil, { Transparency = 1, CanCollide = false }), text, 0, RGB(200, 190, 180))
-	end
 	sign(part(colony, V(1, 1, 1), C(-40, -43, -125), RGB(0, 0, 0), nil, { Transparency = 1, CanCollide = false }), "Nursery", 0, RGB(255, 225, 200))
 	local nest = Instance.new("Model")
 	nest.Name = "Nest"
@@ -278,7 +275,17 @@ return function()
 	-- board on the far wall, facing the door
 	local board = part(nest, V(15, 12, 1), CFrame.lookAt(V(-111, -42, -125), V(-80, -42, -125)), RGB(70, 46, 34), M.Wood)
 	board.Name = "OddsBoard"
-	room("Dig Site (coming soon)", 95)
+	sign(part(colony, V(1, 1, 1), C(40, -43, -125), RGB(0, 0, 0), nil, { Transparency = 1, CanCollide = false }), "Dig Site", 0, RGB(130, 225, 255))
+	sign(part(colony, V(1, 1, 1), C(110, -44, -125), RGB(0, 0, 0), nil, { Transparency = 1, CanCollide = false }), "Dig here!", 0, RGB(130, 225, 255))
+	local claws, cc = station("Claws", "Stronger Claws", V(86, -54, -112), RGB(130, 225, 255))
+	for k = -1, 1 do
+		light(part(claws, V(0.9, 4.5, 0.9), cc * C(k * 1.5, 0, 0) * A(0.35, 0, -k * 0.25), RGB(90, 220, 255), M.Neon), RGB(90, 220, 255), 12, 0.6)
+	end
+	local royal, rc = station("RoyalNest", "Royal Egg", V(86, -54, -138), RGB(255, 200, 60))
+	blob(royal, V(4, 5.6, 4), rc * C(0, 0.4, 0), RGB(255, 214, 90), M.Glass)
+	light(blob(royal, V(2.6, 3.8, 2.6), rc * C(0, 0.3, 0), RGB(255, 170, 40), M.Neon), RGB(255, 200, 90), 16, 1)
+	local royalBoard = part(royal, V(10, 6, 0.6), CFrame.lookAt(V(97, -46.5, -143), V(95, -48, -125)), RGB(70, 46, 34), M.Wood)
+	royalBoard.Name = "OddsBoard"
 
 	---------------------------------------------------------------- spawn, light
 	world.Parent = workspace

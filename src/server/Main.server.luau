@@ -5,6 +5,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Fields = require(script.Parent.Fields)
 local AntSuit = require(script.Parent.AntSuit)
 local Ants = require(script.Parent.Ants)
+local DigSite = require(script.Parent.DigSite)
 
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
@@ -16,6 +17,7 @@ local function remote(name)
 end
 local Bite, Gathered, Notice = remote("Bite"), remote("Gathered"), remote("Notice")
 local Hatched, AntWork = remote("Hatched"), remote("AntWork")
+local Dig, Dug, Home = remote("Dig"), remote("Dug"), remote("Home")
 remotes.Parent = ReplicatedStorage
 
 local lastBite = {}
@@ -43,6 +45,7 @@ local antApi -- filled in below
 
 local function onPlayer(player)
 	player:SetAttribute("Food", 0)
+	player:SetAttribute("Gems", 0)
 	player:SetAttribute("Carry", 0)
 	for key in Config.Upgrades do player:SetAttribute(key .. "Level", 1) end
 	refreshStats(player)
@@ -83,12 +86,13 @@ local function hookUpgrades()
 				Notice:FireClient(player, def.Title .. " is already maxed out!")
 				return
 			end
-			local food = player:GetAttribute("Food")
-			if food < nextLevel.Cost then
-				Notice:FireClient(player, `Need {nextLevel.Cost - food} more food`)
+			local currency = def.Currency or "Food"
+			local have = player:GetAttribute(currency)
+			if have < nextLevel.Cost then
+				Notice:FireClient(player, `Need {nextLevel.Cost - have} more {currency:lower()}`)
 				return
 			end
-			player:SetAttribute("Food", food - nextLevel.Cost)
+			player:SetAttribute(currency, have - nextLevel.Cost)
 			player:SetAttribute(key .. "Level", level + 1)
 			refreshStats(player)
 			Notice:FireClient(player, `{def.Title}: level {level + 1}!`)
@@ -98,14 +102,17 @@ end
 
 antApi = {
 	rootOf = rootOf, setCarry = setCarry, refreshStats = refreshStats,
+	dig = Dig, dug = Dug, home = Home,
 	notice = Notice, hatched = Hatched, antWork = AntWork, gathered = Gathered,
 }
 Fields.start()
 Ants.start(antApi)
+task.spawn(DigSite.start, antApi)
 Players.PlayerAdded:Connect(onPlayer)
 Players.PlayerRemoving:Connect(function(player)
 	lastBite[player] = nil
 	Ants.remove(player)
+	DigSite.remove(player)
 end)
 for _, player in Players:GetPlayers() do task.spawn(onPlayer, player) end
 task.spawn(hookUpgrades)
