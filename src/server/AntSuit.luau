@@ -1,4 +1,5 @@
 -- Turns a player's avatar into an ant: an ant head, extra legs and a belly that swells with food.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AntSuit = {}
 
@@ -45,6 +46,25 @@ local function hide(thing) -- hair, hats, faces and glasses go; everything worn 
 	end
 end
 
+-- Roblox draws names inside the big ant head, so everybody gets a tag above the antennae (hidden from yourself)
+local function nameTag(char, head)
+	local player, hum = Players:GetPlayerFromCharacter(char), char:FindFirstChildOfClass("Humanoid")
+	if not player or not hum then return end
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "NameTag"
+	tag.Size, tag.StudsOffsetWorldSpace = UDim2.fromScale(9, 1.3), Vector3.new(0, char:GetAttribute("HeadTop") + 2.9, 0)
+	tag.Adornee, tag.PlayerToHideFrom, tag.MaxDistance, tag.LightInfluence = head, player, 110, 0
+	local text = Instance.new("TextLabel")
+	text.Size, text.BackgroundTransparency, text.TextScaled = UDim2.fromScale(1, 1), 1, true
+	text.FontFace, text.TextColor3, text.Text = Font.fromEnum(Enum.Font.FredokaOne), Color3.fromRGB(255, 243, 219), player.DisplayName
+	local edge = Instance.new("UIStroke")
+	edge.Color, edge.Thickness = Color3.fromRGB(43, 24, 16), 2
+	edge.Parent = text
+	text.Parent = tag
+	tag.Parent = char
+end
+
 local function antHead(char, head)
 	local template = ReplicatedStorage:WaitForChild("Characters"):FindFirstChild("PlayerHead")
 	if not template then return end
@@ -61,6 +81,7 @@ local function antHead(char, head)
 	body.Parent = char
 	char:SetAttribute("HeadTop", weld.C0.Y + SKULL.top * body.Size.Y) -- where a carried aphid sits
 	head.Transparency = 1
+	nameTag(char, head)
 	for _, d in head:GetChildren() do hide(d) end
 	head.ChildAdded:Connect(hide)
 	for _, d in char:GetChildren() do task.spawn(hide, d) end
