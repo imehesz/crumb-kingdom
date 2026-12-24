@@ -260,7 +260,24 @@ return function()
 	local function room(text, x)
 		sign(part(colony, V(1, 1, 1), C(x, -46, -125), RGB(0, 0, 0), nil, { Transparency = 1, CanCollide = false }), text, 0, RGB(200, 190, 180))
 	end
-	room("Nursery (coming soon)", -95)
+	sign(part(colony, V(1, 1, 1), C(-40, -43, -125), RGB(0, 0, 0), nil, { Transparency = 1, CanCollide = false }), "Nursery", 0, RGB(255, 225, 200))
+	local nest = Instance.new("Model")
+	nest.Name = "Nest"
+	nest.Parent = stations
+	local nestBase = pole(nest, 2, 13, C(-95, -53.6, -125), RGB(150, 110, 70), M.Fabric)
+	nestBase.Name = "Base"
+	light(nestBase, RGB(255, 210, 160), 26, 0.45)
+	local nestPrompt = Instance.new("ProximityPrompt")
+	nestPrompt.Name, nestPrompt.ObjectText, nestPrompt.ActionText = "Prompt", "Ant egg", "Hatch"
+	nestPrompt.HoldDuration, nestPrompt.MaxActivationDistance, nestPrompt.RequiresLineOfSight = 0.4, 14, false
+	nestPrompt.Parent = nestBase
+	for k = 0, 6 do
+		local a, r = k * math.pi / 3, k == 6 and 0 or 3.7
+		blob(nest, V(3, 4.2, 3), C(-95 + math.cos(a) * r, -51 + (k == 6 and 0.6 or 0), -125 + math.sin(a) * r) * A(math.sin(a) * 0.3, 0, -math.cos(a) * 0.3), RGB(255, 244, 222):Lerp(RGB(255, 214, 190), rng:NextNumber()))
+	end
+	-- board on the far wall, facing the door
+	local board = part(nest, V(15, 12, 1), CFrame.lookAt(V(-111, -42, -125), V(-80, -42, -125)), RGB(70, 46, 34), M.Wood)
+	board.Name = "OddsBoard"
 	room("Dig Site (coming soon)", 95)
 
 	---------------------------------------------------------------- spawn, light

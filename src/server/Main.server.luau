@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Fields = require(script.Parent.Fields)
 local AntSuit = require(script.Parent.AntSuit)
+local Ants = require(script.Parent.Ants)
 
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
@@ -14,6 +15,7 @@ local function remote(name)
 	return r
 end
 local Bite, Gathered, Notice = remote("Bite"), remote("Gathered"), remote("Notice")
+local Hatched, AntWork = remote("Hatched"), remote("AntWork")
 remotes.Parent = ReplicatedStorage
 
 local lastBite = {}
@@ -23,9 +25,13 @@ local function setCarry(player, amount)
 	AntSuit.setFullness(player.Character, math.clamp(amount / player:GetAttribute("Belly"), 0, 1))
 end
 
-local function setLevel(player, key, level)
-	player:SetAttribute(key .. "Level", level)
-	player:SetAttribute(key, Config.Upgrades[key].Levels[level].Value)
+-- Upgrade levels plus ant bonuses -> the numbers the game uses
+local function refreshStats(player)
+	for key, def in Config.Upgrades do
+		local value = def.Levels[player:GetAttribute(key .. "Level")].Value
+		player:SetAttribute(key, value + (player:GetAttribute(key .. "Bonus") or 0))
+	end
+	setCarry(player, math.min(player:GetAttribute("Carry"), player:GetAttribute("Belly")))
 end
 
 local function onCharacter(player, char)
@@ -33,11 +39,14 @@ local function onCharacter(player, char)
 	setCarry(player, player:GetAttribute("Carry"))
 end
 
+local antApi -- filled in below
+
 local function onPlayer(player)
 	player:SetAttribute("Food", 0)
-	setLevel(player, "Belly", 1)
-	setLevel(player, "Jaws", 1)
 	player:SetAttribute("Carry", 0)
+	for key in Config.Upgrades do player:SetAttribute(key .. "Level", 1) end
+	refreshStats(player)
+	Ants.setup(player, antApi)
 	player.CharacterAdded:Connect(function(char) onCharacter(player, char) end)
 	if player.Character then onCharacter(player, player.Character) end
 end
@@ -80,16 +89,24 @@ local function hookUpgrades()
 				return
 			end
 			player:SetAttribute("Food", food - nextLevel.Cost)
-			setLevel(player, key, level + 1)
-			setCarry(player, player:GetAttribute("Carry"))
+			player:SetAttribute(key .. "Level", level + 1)
+			refreshStats(player)
 			Notice:FireClient(player, `{def.Title}: level {level + 1}!`)
 		end)
 	end
 end
 
+antApi = {
+	rootOf = rootOf, setCarry = setCarry, refreshStats = refreshStats,
+	notice = Notice, hatched = Hatched, antWork = AntWork, gathered = Gathered,
+}
 Fields.start()
+Ants.start(antApi)
 Players.PlayerAdded:Connect(onPlayer)
-Players.PlayerRemoving:Connect(function(player) lastBite[player] = nil end)
+Players.PlayerRemoving:Connect(function(player)
+	lastBite[player] = nil
+	Ants.remove(player)
+end)
 for _, player in Players:GetPlayers() do task.spawn(onPlayer, player) end
 task.spawn(hookUpgrades)
 

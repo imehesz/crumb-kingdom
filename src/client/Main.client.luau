@@ -8,10 +8,14 @@ local Lighting = game:GetService("Lighting")
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
+local AntSquad = require(script.Parent:WaitForChild("AntSquad"))
+local AntUi = require(script.Parent:WaitForChild("AntUi"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local W = Config.World
 
 Hud.start()
+AntSquad.start(remotes:WaitForChild("AntWork"))
+task.spawn(AntUi.start, remotes:WaitForChild("Hatched"))
 
 -- Input: one Bite action for mouse, keyboard, gamepad and touch
 local inputs = Instance.new("Folder")
@@ -58,7 +62,7 @@ end
 
 local nextBite = 0
 RunService.Heartbeat:Connect(function()
-	if not biteAction:GetState() or os.clock() < nextBite or not rootPart() then return end
+	if not biteAction:GetState() or AntUi.isOpen() or os.clock() < nextBite or not rootPart() then return end
 	nextBite = os.clock() + Config.Gather.Cooldown
 	chomp()
 	if player:GetAttribute("Carry") >= player:GetAttribute("Belly") then
@@ -79,8 +83,18 @@ local function refreshPrompt(key, prompt)
 	prompt.ObjectText = `{def.Title} (level {level})`
 	prompt.ActionText = nextLevel and `Upgrade for {nextLevel.Cost} food` or "Maxed out"
 end
+local function refreshNest(prompt)
+	local full = (player:GetAttribute("AntCount") or 0) >= Config.MaxAnts
+	prompt.ObjectText = full and "Ant egg (squad full: replaces your weakest)" or "Ant egg"
+	prompt.ActionText = `Hatch for {player:GetAttribute("EggCost") or "?"} food`
+end
 local function watchPrompt(d)
 	local station = d:IsA("ProximityPrompt") and d.Parent and d.Parent.Parent
+	if station and station.Name == "Nest" then
+		refreshNest(d)
+		player:GetAttributeChangedSignal("EggCost"):Connect(function() refreshNest(d) end)
+		player:GetAttributeChangedSignal("AntCount"):Connect(function() refreshNest(d) end)
+	end
 	if station and Config.Upgrades[station.Name] then
 		refreshPrompt(station.Name, d)
 		player:GetAttributeChangedSignal(station.Name .. "Level"):Connect(function() refreshPrompt(station.Name, d) end)
@@ -123,10 +137,14 @@ while true do
 		if nextLevel then upgradeCost = math.min(upgradeCost, nextLevel.Cost) end
 	end
 	local carry, cap, food = player:GetAttribute("Carry") or 0, player:GetAttribute("Belly") or 1, player:GetAttribute("Food") or 0
+	local antCount = player:GetAttribute("AntCount") or 0
 	local aim
 	if carry >= cap or (under and carry > 0) then
 		aim = under and W.PantryPad or W.TunnelMouth
 		Hud.goal(under and "Stand on the leaf to stock the pantry" or "Belly full! Head down into the anthill")
+	elseif antCount < Config.MaxAnts and food >= (player:GetAttribute("EggCost") or math.huge) then
+		aim = under and W.Nest or W.TunnelMouth
+		Hud.goal(under and "Hatch an ant egg in the Nursery" or "You can afford an egg! Visit the Nursery")
 	elseif food >= upgradeCost then
 		if not under then aim = W.TunnelMouth end
 		Hud.goal(under and "Buy an upgrade from a glowing station" or "You can afford an upgrade in the anthill")

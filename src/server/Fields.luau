@@ -60,6 +60,31 @@ function Fields.start()
 	end)
 end
 
+-- A random piece of food near `origin`, for ants to run to. Returns the node and its field.
+function Fields.pick(origin: Vector3, reach: number)
+	for _, field in fields do
+		local d = (origin - field.def.Center) * Vector3.new(1, 0, 1)
+		if d.Magnitude <= field.def.Radius + 4 and math.abs(origin.Y - field.def.Center.Y) < 15 then
+			local options = {}
+			for _, node in field.nodes do
+				if node.stage > 0 and ((node.pos - origin) * Vector3.new(1, 0, 1)).Magnitude <= reach then
+					table.insert(options, node)
+				end
+			end
+			if #options > 0 then return options[math.random(#options)], field.def end
+		end
+	end
+	return nil
+end
+
+function Fields.eat(node): boolean
+	if node.stage <= 0 then return false end
+	node.stage -= 1
+	node.regrowAt = os.clock() + G.RegrowDelay
+	show(node)
+	return true
+end
+
 -- Bites up to `pieces` of the closest food, never more than `room` is worth.
 -- Returns food gained, where it came from, and its colour.
 function Fields.bite(origin: Vector3, pieces: number, room: number)
@@ -81,9 +106,7 @@ function Fields.bite(origin: Vector3, pieces: number, room: number)
 			for i = 1, math.min(pieces, #near) do
 				if gained >= room then break end
 				local node = near[i].node
-				node.stage -= 1
-				node.regrowAt = os.clock() + G.RegrowDelay
-				show(node)
+				Fields.eat(node)
 				gained += def.Value
 				first = first or node
 			end

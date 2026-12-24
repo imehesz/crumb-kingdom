@@ -1,0 +1,29 @@
+[
+  {
+    "created_at": "2026-12-24T15:09:19.210085Z",
+    "display_name": "Nano Banana Pro",
+    "id": "51145c09-e160-4d05-9f88-95837a7f839e",
+    "job_type": "nano_banana_pro",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_150919_51145c09-e160-4d05-9f88-95837a7f839e_min.webp",
+    "params": {
+      "application": null,
+      "aspect_ratio": "4:3",
+      "batch_size": 1,
+      "height": 896,
+      "input_image": null,
+      "input_images": [
+        {
+          "id": "89629b51-012b-4e15-9d30-29e08521789f",
+          "type": "media_input",
+          "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/89629b51-012b-4e15-9d30-29e08521789f.png"
+        }
+      ],
+      "prompt": "The exact same reddish-brown toy ant as the reference: same head, same big black glossy eyes, same two elbowed antennae, same small dark curved jaws, same thorax, same striped abdomen, same colours and three-quarter view. ONE CHANGE: the ant has NO LEGS AT ALL. Remove all six legs completely; the underside of the thorax and abdomen is smooth and clean. The legless body floats in the air. Plain flat light grey background, no shadow, no text, single object, fully visible with margin.",
+      "resolution": "1k",
+      "surface": null,
+      "width": 1200
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_150919_51145c09-e160-4d05-9f88-95837a7f839e.png",
+    "status": "completed"
+  }
+]

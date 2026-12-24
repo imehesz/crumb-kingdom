@@ -1,0 +1,23 @@
+[
+  {
+    "created_at": "2026-12-24T15:04:39.58816Z",
+    "display_name": "Nano Banana Pro",
+    "id": "9797a8a1-17c1-451e-9b67-44b390ecf427",
+    "job_type": "nano_banana_pro",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_150439_9797a8a1-17c1-451e-9b67-44b390ecf427_min.webp",
+    "params": {
+      "application": null,
+      "aspect_ratio": "16:9",
+      "batch_size": 1,
+      "height": 768,
+      "input_image": null,
+      "input_images": [],
+      "prompt": "Six stylized ants for a kids game, polished 3D animated-film render. More NATURAL real-ant anatomy: long elegant thin jointed legs, narrow pinched waist, elbowed antennae, oval heads of moderate size, smooth glossy shells, friendly medium-sized eyes. POSE: every ant is a crawling insect caught MID-STRIDE while walking: body low and horizontal, long and parallel to the ground, head at the front, small thorax in the middle, large abdomen at the back. SIX jointed legs, three per side, all attached to the thorax, stepping in an alternating walking gait with some feet lifted slightly. NO arms, NO hands, NO upright torso, not humanoid. From left to right: 1) reddish-brown worker ant with a striped abdomen and small jaws. 2) slim small orange runner ant with swept-back antennae and dark racing stripes. 3) big bulky mossy green hauler ant with armoured plates and large jaws. 4) pearly white ant with a pink candy-swirl sugar-dusted abdomen and rosy cheeks. 5) deep purple ant with a gigantic round translucent glowing amber abdomen full of honey. 6) shiny golden ant with a small crown and engraved patterns on its abdomen. Single row, evenly spaced with clear gaps, all facing the same way, same three-quarter front view from slightly above, plain flat light grey background, soft studio light. ONLY the six ants: no text, no letters, no numbers, no props, no scenery.",
+      "resolution": "1k",
+      "surface": null,
+      "width": 1376
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_150439_9797a8a1-17c1-451e-9b67-44b390ecf427.png",
+    "status": "completed"
+  }
+]

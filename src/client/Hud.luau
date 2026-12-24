@@ -5,11 +5,12 @@ local player = Players.LocalPlayer
 
 local INK, CREAM, AMBER = Color3.fromRGB(43, 24, 16), Color3.fromRGB(255, 243, 219), Color3.fromRGB(255, 176, 40)
 local FONT = Font.fromEnum(Enum.Font.FredokaOne)
-local Hud = {}
+local Hud = { INK = INK, CREAM = CREAM, AMBER = AMBER, FONT = FONT }
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "AntHud"
 gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 local function make(class, props, parent)
 	local o = Instance.new(class)
@@ -23,6 +24,8 @@ local function label(props, parent)
 	for k, v in props do base[k] = v end
 	return make("TextLabel", base, parent)
 end
+
+Hud.gui, Hud.make, Hud.label, Hud.round = gui, make, label, round
 
 local pill = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(210, 46), BackgroundColor3 = INK, BackgroundTransparency = 0.15 }, gui)
 round(pill, 23)
@@ -64,7 +67,7 @@ function Hud.popup(text, position, color)
 	local anchor = Instance.new("Attachment")
 	anchor.WorldPosition = position + Vector3.new(0, 2, 0)
 	anchor.Parent = workspace.Terrain
-	local bb = make("BillboardGui", { Adornee = anchor, Size = UDim2.fromOffset(90, 44), AlwaysOnTop = true, LightInfluence = 0 }, gui)
+	local bb = make("BillboardGui", { Adornee = anchor, Size = UDim2.fromOffset(90, 44), AlwaysOnTop = true, LightInfluence = 0, ResetOnSpawn = false }, player.PlayerGui) -- does not draw inside a ScreenGui
 	local t = label({ Size = UDim2.fromScale(1, 1), Text = text, TextSize = 30, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35) }, bb)
 	make("UIStroke", { Color = INK, Thickness = 2.5 }, t)
 	TweenService:Create(bb, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffset = Vector3.new(0, 4, 0) }):Play()

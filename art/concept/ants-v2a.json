@@ -1,0 +1,29 @@
+[
+  {
+    "created_at": "2026-12-24T15:00:54.569849Z",
+    "display_name": "Nano Banana Pro",
+    "id": "34af130f-3794-43e5-98d6-526af217d11d",
+    "job_type": "nano_banana_pro",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_150054_34af130f-3794-43e5-98d6-526af217d11d_min.webp",
+    "params": {
+      "application": null,
+      "aspect_ratio": "16:9",
+      "batch_size": 1,
+      "height": 768,
+      "input_image": null,
+      "input_images": [
+        {
+          "id": "bc93491f-5376-4dc6-af22-228b91ef7fe9",
+          "type": "media_input",
+          "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/bc93491f-5376-4dc6-af22-228b91ef7fe9.png"
+        }
+      ],
+      "prompt": "Redesign the six ants of the reference as crawling insects. Keep each ant's head, face, eyes, antennae, colours, materials and abdomen design, in the same left to right order. CHANGE THE BODY COMPLETELY. POSE: every ant is a real crawling insect on all fours style: the body is LOW and HORIZONTAL, long and parallel to the ground like a beetle or a toy car; head at the front, small thorax in the middle, large abdomen at the back, all in one horizontal line. SIX short bent legs, three per side, all attached to the thorax and all six feet flat on the ground. NO arms, NO hands, NO upright torso, NOT standing up, not humanoid. Single row, evenly spaced, same three-quarter front view from slightly above, plain flat light grey background. ONLY the six ants: no text, no letters, no numbers, no props, no scenery.",
+      "resolution": "1k",
+      "surface": null,
+      "width": 1376
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_150054_34af130f-3794-43e5-98d6-526af217d11d.png",
+    "status": "completed"
+  }
+]

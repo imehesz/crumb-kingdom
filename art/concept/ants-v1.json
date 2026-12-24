@@ -1,0 +1,23 @@
+[
+  {
+    "created_at": "2026-12-24T15:00:15.737444Z",
+    "display_name": "Nano Banana Pro",
+    "id": "7436cf07-e681-4295-b43d-1e1750b50075",
+    "job_type": "nano_banana_pro",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_150015_7436cf07-e681-4295-b43d-1e1750b50075_min.webp",
+    "params": {
+      "application": null,
+      "aspect_ratio": "16:9",
+      "batch_size": 1,
+      "height": 768,
+      "input_image": null,
+      "input_images": [],
+      "prompt": "Character lineup sheet of SIX different cute cartoon ants standing side by side in a single row, evenly spaced, each fully visible, same three-quarter front view, same scale, on a plain flat light grey background. Style: polished stylized 3D toy render, chunky rounded shapes, big expressive glossy eyes, smooth clean surfaces, bold simple colours, soft studio light, appealing collectible creature design for a kids game. Every ant has three clear body sections (big head, small thorax, large abdomen), two antennae and exactly six legs, standing on all six legs like a real insect, not upright. From left to right: 1) a friendly reddish-brown worker ant, simple and sturdy, small jaws. 2) a slim small orange runner ant, sleek narrow body, swept-back antennae, darker racing stripes on its abdomen. 3) a big bulky mossy green hauler ant, heavy armoured shoulders, large strong jaws. 4) a sweet pearly white ant with a pink candy-swirl abdomen dusted with sugar crystals, rosy cheeks. 5) a deep purple honeypot ant with a gigantic round translucent glowing amber abdomen full of honey. 6) a majestic shiny golden ant with a small crown and engraved ornate patterns on its polished abdomen. ONLY the six ants: no text, no letters, no numbers, no labels, no props, no scenery.",
+      "resolution": "1k",
+      "surface": null,
+      "width": 1376
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_150015_7436cf07-e681-4295-b43d-1e1750b50075.png",
+    "status": "completed"
+  }
+]

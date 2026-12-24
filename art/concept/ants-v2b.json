@@ -1,0 +1,23 @@
+[
+  {
+    "created_at": "2026-12-24T15:00:54.668036Z",
+    "display_name": "Nano Banana Pro",
+    "id": "6df9ec96-fac2-43b1-a0b0-46ef00bc39c1",
+    "job_type": "nano_banana_pro",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_150054_6df9ec96-fac2-43b1-a0b0-46ef00bc39c1_min.webp",
+    "params": {
+      "application": null,
+      "aspect_ratio": "16:9",
+      "batch_size": 1,
+      "height": 768,
+      "input_image": null,
+      "input_images": [],
+      "prompt": "Six cute collectible toy ant creatures for a kids game, polished stylized 3D render, chunky rounded shapes, oversized heads, big glossy eyes, bold simple colours, soft studio light. POSE: every ant is a real crawling insect on all fours style: the body is LOW and HORIZONTAL, long and parallel to the ground like a beetle or a toy car; head at the front, small thorax in the middle, large abdomen at the back, all in one horizontal line. SIX short bent legs, three per side, all attached to the thorax and all six feet flat on the ground. NO arms, NO hands, NO upright torso, NOT standing up, not humanoid. From left to right: 1) reddish-brown worker ant with small jaws. 2) slim small orange ant with swept-back antennae and dark racing stripes. 3) big bulky mossy green ant with armoured plates and large jaws. 4) pearly white ant with a pink candy-swirl sugar-dusted abdomen and rosy cheeks. 5) deep purple ant with a gigantic round translucent glowing amber abdomen. 6) shiny golden ant with a small crown and engraved patterns on its abdomen. Single row, evenly spaced, same three-quarter front view from slightly above, plain flat light grey background. ONLY the six ants: no text, no letters, no numbers, no props, no scenery.",
+      "resolution": "1k",
+      "surface": null,
+      "width": 1376
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_150054_6df9ec96-fac2-43b1-a0b0-46ef00bc39c1.png",
+    "status": "completed"
+  }
+]
