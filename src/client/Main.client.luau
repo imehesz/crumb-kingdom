@@ -1,0 +1,147 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+
+local player = Players.LocalPlayer
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Hud = require(script.Parent:WaitForChild("Hud"))
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local W = Config.World
+
+Hud.start()
+
+-- Input: one Bite action for mouse, keyboard, gamepad and touch
+local inputs = Instance.new("Folder")
+inputs.Name = "Inputs"
+local context = Instance.new("InputContext")
+context.Name = "PlayContext"
+context.Parent = inputs
+local biteAction = Instance.new("InputAction")
+biteAction.Name = "Bite"
+biteAction.Parent = context
+for _, key in { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.F, Enum.KeyCode.ButtonR2 } do
+	local b = Instance.new("InputBinding")
+	b.KeyCode = key
+	b.Parent = biteAction
+end
+local touch = Instance.new("InputBinding")
+touch.UIButton = Hud.BiteButton
+touch.Parent = biteAction
+inputs.Parent = ReplicatedStorage
+
+local function refreshInput()
+	Hud.BiteButton.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+end
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshInput)
+refreshInput()
+
+local function rootPart()
+	return player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+end
+
+local jawRest = setmetatable({}, { __mode = "k" })
+local function chomp()
+	local char = player.Character
+	for name, side in { JawL = -1, JawR = 1 } do
+		local jaw = char and char:FindFirstChild(name)
+		local weld = jaw and jaw:FindFirstChild("AntWeld")
+		if weld then
+			jawRest[weld] = jawRest[weld] or weld.C0
+			weld.C0 = jawRest[weld] * CFrame.Angles(0, -side * 0.7, 0)
+			TweenService:Create(weld, TweenInfo.new(0.2, Enum.EasingStyle.Back), { C0 = jawRest[weld] }):Play()
+		end
+	end
+end
+
+local nextBite = 0
+RunService.Heartbeat:Connect(function()
+	if not biteAction:GetState() or os.clock() < nextBite or not rootPart() then return end
+	nextBite = os.clock() + Config.Gather.Cooldown
+	chomp()
+	if player:GetAttribute("Carry") >= player:GetAttribute("Belly") then
+		Hud.notice("Belly full! Take it down to the pantry")
+	else
+		remotes.Bite:FireServer()
+	end
+end)
+
+remotes.Gathered.OnClientEvent:Connect(function(amount, position, color) Hud.popup("+" .. amount, position, color) end)
+remotes.Notice.OnClientEvent:Connect(Hud.notice)
+
+-- Upgrade prompts show this player's own level and price
+local function refreshPrompt(key, prompt)
+	local def = Config.Upgrades[key]
+	local level = player:GetAttribute(key .. "Level") or 1
+	local nextLevel = def.Levels[level + 1]
+	prompt.ObjectText = `{def.Title} (level {level})`
+	prompt.ActionText = nextLevel and `Upgrade for {nextLevel.Cost} food` or "Maxed out"
+end
+local function watchPrompt(d)
+	local station = d:IsA("ProximityPrompt") and d.Parent and d.Parent.Parent
+	if station and Config.Upgrades[station.Name] then
+		refreshPrompt(station.Name, d)
+		player:GetAttributeChangedSignal(station.Name .. "Level"):Connect(function() refreshPrompt(station.Name, d) end)
+	end
+end
+workspace.DescendantAdded:Connect(watchPrompt)
+for _, d in workspace:GetDescendants() do watchPrompt(d) end
+
+-- Guide trail towards the next goal
+local target = Instance.new("Attachment")
+target.Parent = workspace.Terrain
+local beam = Instance.new("Beam")
+beam.Attachment1 = target
+beam.Width0, beam.Width1 = 0.6, 0.6
+beam.Color = ColorSequence.new(Color3.fromRGB(255, 200, 80))
+beam.Transparency = NumberSequence.new(0.35)
+beam.LightEmission, beam.FaceCamera = 0.6, true
+beam.Parent = workspace.Terrain
+
+local dayAmbient, dayOutdoor = Lighting.Ambient, Lighting.OutdoorAmbient
+local wasUnder = false
+local upgradeCost = math.huge
+while true do
+	task.wait(0.2)
+	local root = rootPart()
+	if not root then beam.Enabled = false continue end
+	local pos = root.Position
+	local under = pos.Y < W.UndergroundY
+	if under ~= wasUnder then
+		wasUnder = under
+		TweenService:Create(Lighting, TweenInfo.new(1.2), {
+			Ambient = under and Color3.fromRGB(70, 52, 48) or dayAmbient,
+			OutdoorAmbient = under and Color3.fromRGB(40, 30, 34) or dayOutdoor,
+		}):Play()
+	end
+
+	upgradeCost = math.huge
+	for key, def in Config.Upgrades do
+		local nextLevel = def.Levels[(player:GetAttribute(key .. "Level") or 1) + 1]
+		if nextLevel then upgradeCost = math.min(upgradeCost, nextLevel.Cost) end
+	end
+	local carry, cap, food = player:GetAttribute("Carry") or 0, player:GetAttribute("Belly") or 1, player:GetAttribute("Food") or 0
+	local aim
+	if carry >= cap or (under and carry > 0) then
+		aim = under and W.PantryPad or W.TunnelMouth
+		Hud.goal(under and "Stand on the leaf to stock the pantry" or "Belly full! Head down into the anthill")
+	elseif food >= upgradeCost then
+		if not under then aim = W.TunnelMouth end
+		Hud.goal(under and "Buy an upgrade from a glowing station" or "You can afford an upgrade in the anthill")
+	else
+		local how = UserInputService.PreferredInput == Enum.PreferredInput.Touch and "Hold BITE"
+			or UserInputService.PreferredInput == Enum.PreferredInput.Gamepad and "Hold the right trigger" or "Hold the mouse button"
+		if under then
+			Hud.goal("Climb back up and gather more food")
+		else
+			Hud.goal(how .. " in a food field to gather")
+			if carry == 0 and food == 0 then aim = Config.Fields[1].Center + Vector3.new(0, 2, 0) end
+		end
+	end
+	local rootAttachment = root:FindFirstChild("RootAttachment") or root:FindFirstChildOfClass("Attachment")
+	beam.Attachment0 = rootAttachment
+	beam.Enabled = aim ~= nil and rootAttachment ~= nil and (aim - pos).Magnitude > 14
+	if aim then target.WorldPosition = aim end
+end

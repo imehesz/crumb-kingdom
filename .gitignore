@@ -1,0 +1,5 @@
+tools/
+*.rbxl
+*.rbxlx
+*.lock
+PLAN.md

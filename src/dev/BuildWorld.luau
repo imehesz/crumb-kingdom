@@ -1,0 +1,281 @@
+-- Run in EDIT mode only. Rebuilds terrain and workspace.World from scratch.
+return function()
+	local T = workspace.Terrain
+	local M = Enum.Material
+	local rng = Random.new(42)
+	local V, C, RGB, A = Vector3.new, CFrame.new, Color3.fromRGB, CFrame.Angles
+
+	local old = workspace:FindFirstChild("World")
+	if old then old:Destroy() end
+	local world = Instance.new("Folder")
+	world.Name = "World"
+	local function folder(name)
+		local f = Instance.new("Folder")
+		f.Name = name
+		f.Parent = world
+		return f
+	end
+	local garden, colony, stations = folder("Garden"), folder("Colony"), folder("Stations")
+
+	local function part(parent, size, cf, color, mat, props)
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.Size, p.CFrame, p.Color, p.Material = size, cf, color, mat or M.SmoothPlastic
+		for k, v in props or {} do p[k] = v end
+		p.Parent = parent
+		return p
+	end
+	local function blob(parent, size, cf, color, mat, props) -- stretched sphere
+		local p = part(parent, size, cf, color, mat, props)
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = Enum.MeshType.Sphere
+		m.Parent = p
+		return p
+	end
+	local function pole(parent, height, dia, cf, color, mat, props) -- upright cylinder
+		local p = part(parent, V(height, dia, dia), cf * A(0, 0, math.pi / 2), color, mat, props)
+		p.Shape = Enum.PartType.Cylinder
+		return p
+	end
+	local function sign(adornee, text, offset, color)
+		local bb = Instance.new("BillboardGui")
+		bb.Size = UDim2.fromScale(16, 3)
+		bb.MaxDistance, bb.LightInfluence = 170, 0
+		local t = Instance.new("TextLabel")
+		t.Size, t.BackgroundTransparency, t.TextScaled = UDim2.fromScale(1, 1), 1, true
+		t.FontFace, t.Text, t.TextColor3 = Font.fromEnum(Enum.Font.FredokaOne), text, color or RGB(255, 243, 219)
+		local s = Instance.new("UIStroke")
+		s.Color, s.Thickness = RGB(43, 24, 16), 2
+		s.Parent = t
+		t.Parent = bb
+		-- own upright anchor: billboard offsets follow a rotated part's axes
+		bb.Parent = part(adornee.Parent, V(1, 1, 1), C(adornee.Position + V(0, offset, 0)), RGB(0, 0, 0), nil,
+			{ Name = "SignAnchor", Transparency = 1, CanCollide = false, CanQuery = false })
+	end
+	local function light(p, color, range, brightness)
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = color, range, brightness or 1.5
+		l.Parent = p
+	end
+
+	---------------------------------------------------------------- terrain
+	T:Clear()
+	T:FillBlock(C(0, -62, 0), V(520, 116, 520), M.Ground)
+	T:FillBlock(C(0, -2, 0), V(520, 4, 520), M.Grass)
+	task.wait()
+	T:FillBall(V(0, -8, 0), 46, M.Ground)
+	T:FillCylinder(C(0, -2, 92), 4, 14, M.Ground)
+	for _, f in {
+		{ V(0, -2, 135), M.Sand }, { V(-140, -2, 60), M.LeafyGrass }, { V(140, -2, 60), M.Limestone },
+	} do
+		T:FillCylinder(C(f[1]), 4, 38, f[2])
+	end
+	local function tunnel(points, radius)
+		for i = 1, #points - 1 do
+			local a, b = points[i], points[i + 1]
+			local n = math.ceil((b - a).Magnitude / 3)
+			for s = 0, n do T:FillBall(a:Lerp(b, s / n), radius, M.Air) end
+		end
+	end
+	tunnel({ V(0, 8, 56), V(0, 6, 44), V(0, -2, 20), V(0, -47, -95) }, 8)
+	task.wait()
+	for _, b in {
+		{ V(0, -40, -125), 30 }, { V(26, -42, -125), 24 }, { V(-26, -42, -125), 24 }, { V(0, -42, -150), 26 },
+		{ V(-95, -44, -125), 22 }, { V(95, -44, -125), 22 },
+	} do
+		T:FillBall(b[1], b[2], M.Air)
+	end
+	tunnel({ V(-40, -48, -125), V(-95, -48, -125) }, 8)
+	tunnel({ V(40, -48, -125), V(95, -48, -125) }, 8)
+	T:FillBlock(C(0, -64, -132), V(260, 16, 110), M.Ground) -- flat colony floor at y = -56
+	T.Decoration = false
+	task.wait()
+
+	---------------------------------------------------------------- garden
+	local blocked = {
+		{ 0, 0, 52 }, { 0, 100, 34 }, { 0, 135, 44 }, { -140, 60, 44 }, { 140, 60, 44 }, { 0, 200, 34 },
+		{ -190, 30, 16 }, { 190, 30, 20 },
+	}
+	local function freeSpot(margin)
+		for _ = 1, 40 do
+			local x, z = rng:NextNumber(-240, 240), rng:NextNumber(-240, 240)
+			local ok = true
+			for _, b in blocked do
+				if (V(x, 0, z) - V(b[1], 0, b[2])).Magnitude < b[3] + margin then ok = false break end
+			end
+			-- keep walking lanes from the anthill to the side fields
+			if math.abs(x) < 140 and math.abs(z - (100 - math.abs(x) * 0.29)) < 9 + margin then ok = false end
+			if ok then return x, z end
+		end
+	end
+	for _ = 1, 230 do
+		local x, z = freeSpot(2)
+		if x then
+			local h, w = rng:NextNumber(16, 34), rng:NextNumber(2.4, 4.2)
+			local green = RGB(70, 150, 50):Lerp(RGB(150, 205, 80), rng:NextNumber())
+			local base = C(x, -1, z) * A(0, rng:NextNumber(0, 6.28), 0) * A(rng:NextNumber(0.03, 0.16), 0, 0)
+			part(garden, V(w, h, 0.7), base * C(0, h / 2, 0), green)
+			local top = base * C(0, h, 0) * A(rng:NextNumber(0.25, 0.6), 0, 0)
+			local tip = Instance.new("WedgePart")
+			tip.Anchored, tip.CanCollide, tip.Material = true, false, M.SmoothPlastic
+			tip.Size, tip.Color = V(0.7, h * 0.7, w), green:Lerp(RGB(200, 230, 110), 0.25)
+			tip.CFrame = top * C(0, h * 0.35, 0) * A(0, math.pi / 2, 0)
+			tip.Parent = garden
+		end
+	end
+	task.wait()
+	for i = 1, 14 do
+		local x, z = freeSpot(6)
+		if x then
+			local h = rng:NextNumber(28, 48)
+			local petal = ({ RGB(255, 255, 255), RGB(255, 170, 200), RGB(190, 160, 255), RGB(255, 215, 90) })[i % 4 + 1]
+			pole(garden, h, 1.8, C(x, h / 2 - 1, z), RGB(84, 150, 60))
+			local head = C(x, h, z) * A(rng:NextNumber(-0.4, 0.4), 0, rng:NextNumber(-0.4, 0.4))
+			for k = 1, 9 do
+				blob(garden, V(4, 1, 9), head * A(0, k * math.pi * 2 / 9, 0) * C(0, 0, 6.5), petal, nil, { CanCollide = false })
+			end
+			blob(garden, V(7, 3.5, 7), head * C(0, 0.6, 0), RGB(245, 180, 40))
+		end
+	end
+	for _ = 1, 12 do
+		local x, z = freeSpot(6)
+		if x then
+			local h = rng:NextNumber(7, 15)
+			pole(garden, h, h * 0.28, C(x, h / 2 - 1, z), RGB(240, 228, 205))
+			blob(garden, V(h, h * 0.55, h), C(x, h - 0.5, z), RGB(214, 62, 48))
+			for k = 1, 5 do
+				local a = k * 1.26
+				blob(garden, V(1.6, 1, 1.6), C(x + math.cos(a) * h * 0.3, h + h * 0.17, z + math.sin(a) * h * 0.3), RGB(255, 246, 230), nil, { CanCollide = false })
+			end
+		end
+	end
+	for _ = 1, 34 do
+		local x, z = freeSpot(3)
+		if x then
+			local s = rng:NextNumber(4, 12)
+			blob(garden, V(s, s * 0.6, s * 0.8), C(x, s * 0.12, z) * A(0, rng:NextNumber(0, 6.28), 0), RGB(140, 140, 146):Lerp(RGB(185, 175, 160), rng:NextNumber()), M.Slate)
+		end
+	end
+	-- landmarks: cookie, berries, sugar cubes
+	local cookie = C(0, 17, 200) * A(math.rad(68), 0, 0)
+	pole(garden, 6, 46, cookie, RGB(205, 145, 78))
+	for _ = 1, 16 do
+		local a, r = rng:NextNumber(0, 6.28), 20 * math.sqrt(rng:NextNumber())
+		blob(garden, V(5, 3, 5), cookie * C(math.cos(a) * r, -3, math.sin(a) * r), RGB(84, 46, 30))
+	end
+	for i, p in { V(-192, 9, 30), V(-184, 7, 48), V(-196, 6, 52) } do
+		blob(garden, V(1, 1, 1) * p.Y * 2.1, C(p), i == 2 and RGB(150, 40, 130) or RGB(214, 40, 70))
+		pole(garden, 4, 0.8, C(p + V(0, p.Y + 1.5, 0)), RGB(70, 130, 50))
+	end
+	for _, c in { { 190, 6, 28, 0.2 }, { 203, 6, 36, 0.7 }, { 192, 6, 44, -0.3 }, { 195, 18, 35, 0.4 } } do
+		part(garden, V(12, 12, 12), C(c[1], c[2], c[3]) * A(0, c[4], 0), RGB(250, 250, 255), M.Sand)
+	end
+	-- fence keeps players in
+	for i = -16, 15 do
+		for side = 0, 3 do
+			local h = 74 + rng:NextNumber(-2, 2)
+			local cf = A(0, side * math.pi / 2, 0) * C(i * 16 + 8, h / 2 - 2, -254)
+			part(garden, V(15.4, h, 3), cf, RGB(176, 124, 78):Lerp(RGB(150, 100, 62), rng:NextNumber()), M.WoodPlanks)
+		end
+	end
+	for side = 0, 3 do
+		part(garden, V(520, 300, 2), A(0, side * math.pi / 2, 0) * C(0, 140, -251), RGB(0, 0, 0), nil, { Transparency = 1, CanQuery = false })
+	end
+	local fieldNames = { ["Crumb Patch"] = V(0, 0, 135), ["Berry Bramble"] = V(-140, 0, 60), ["Sugar Spill"] = V(140, 0, 60) }
+	for name, p in fieldNames do
+		sign(part(garden, V(1, 1, 1), C(p + V(0, 26, 0)), RGB(0, 0, 0), nil, { Transparency = 1, CanCollide = false, CanQuery = false }), name, 0)
+	end
+	sign(part(garden, V(1, 1, 1), C(0, 22, 50), RGB(0, 0, 0), nil, { Transparency = 1, CanCollide = false, CanQuery = false }), "Your Colony", 0, RGB(255, 200, 90))
+	task.wait()
+
+	---------------------------------------------------------------- colony
+	local GLOW = { RGB(90, 230, 210), RGB(255, 170, 80), RGB(190, 130, 255) }
+	local function glowshroom(pos, h, color)
+		pole(colony, h, h * 0.22, C(pos + V(0, h / 2 - 0.5, 0)), RGB(235, 225, 210), nil, { CanCollide = false })
+		light(blob(colony, V(h * 0.9, h * 0.5, h * 0.9), C(pos + V(0, h, 0)), color, M.SmoothPlastic, { CanCollide = false }), color:Lerp(RGB(255, 205, 150), 0.55), 30, 0.8)
+	end
+	for i = 0, 5 do -- down the tunnel, alternating sides
+		local c = V(0, -2, 20):Lerp(V(0, -47, -95), (i + 0.3) / 6)
+		glowshroom(c + V(i % 2 == 0 and 5.5 or -5.5, -6.5, 0), 3, GLOW[i % 2 + 1])
+	end
+	for i, p in { V(-30, -56, -108), V(30, -56, -108), V(-34, -56, -142), V(34, -56, -142), V(-14, -56, -166), V(14, -56, -166), V(-95, -56, -138), V(-104, -56, -114), V(95, -56, -138), V(104, -56, -114) } do
+		glowshroom(p, rng:NextNumber(5, 8), GLOW[i % 3 + 1])
+	end
+	for _ = 1, 16 do -- roots hanging from the ceiling
+		local x, z = rng:NextNumber(-26, 26), rng:NextNumber(-148, -108)
+		pole(colony, 14, rng:NextNumber(0.6, 1.6), C(x, -20, z) * A(rng:NextNumber(-0.3, 0.3), 0, rng:NextNumber(-0.3, 0.3)), RGB(120, 84, 58), M.Wood, { CanCollide = false })
+	end
+
+	local pad = pole(colony, 1, 18, C(0, -53.9, -112), RGB(110, 200, 80))
+	pad.Name = "PantryPad"
+	light(pad, RGB(150, 255, 120), 18, 1)
+	sign(pad, "Pantry", 9, RGB(180, 255, 140))
+
+	-- the Queen
+	local queen = Instance.new("Model")
+	queen.Name = "Queen"
+	queen.Parent = colony
+	local q, shell = C(0, -49, -156) * A(0, math.pi, 0), RGB(128, 48, 36)
+	pole(colony, 3, 34, C(0, -53, -158), RGB(120, 84, 58), M.Slate)
+	blob(queen, V(13, 12, 20), q * C(0, 5, 13), RGB(190, 96, 50))
+	blob(queen, V(8, 8, 9), q * C(0, 6, 0), shell)
+	blob(queen, V(9, 8, 8), q * C(0, 9, -7), shell)
+	for _, s in { -1, 1 } do
+		blob(queen, V(2.4, 3, 1.6), q * C(s * 2.6, 10, -10), RGB(20, 14, 16))
+		blob(queen, V(0.8, 0.8, 0.6), q * C(s * 2.3, 10.8, -10.8), RGB(255, 255, 255))
+		part(queen, V(0.5, 6, 0.5), q * C(s * 2.5, 15, -8) * A(-0.4, 0, -s * 0.4), shell)
+		part(queen, V(0.8, 0.9, 3), q * C(s * 1.4, 6.5, -11) * A(0, s * 0.4, 0), RGB(70, 28, 22))
+		for k = -1, 1 do
+			part(queen, V(9, 0.9, 0.9), q * C(s * 6.5, 3.5, k * 3) * A(0, k * s * 0.35, -s * 0.6), shell)
+		end
+	end
+	local gold = RGB(255, 200, 60)
+	pole(queen, 1.5, 5, q * C(0, 13.2, -6.5), gold, M.Metal)
+	for k = 1, 5 do
+		local a = k * math.pi * 2 / 5
+		part(queen, V(1, 2, 1), q * C(math.cos(a) * 2, 14.6, -6.5 + math.sin(a) * 2), gold, M.Metal)
+	end
+	sign(queen:FindFirstChildOfClass("Part"), "The Queen", 15, gold)
+
+	local function station(key, title, pos, color)
+		local m = Instance.new("Model")
+		m.Name = key
+		m.Parent = stations
+		local base = pole(m, 3, 8, C(pos + V(0, 1.5, 0)), RGB(120, 84, 58), M.Slate)
+		base.Name = "Base"
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name, prompt.ObjectText, prompt.ActionText = "Prompt", title, "Upgrade"
+		prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.3, 12, false
+		prompt.Parent = base
+		sign(base, title, 9, color)
+		return m, C(pos + V(0, 5.5, 0))
+	end
+	local belly, bc = station("Belly", "Bigger Belly", V(-22, -54, -122), RGB(255, 190, 80))
+	light(blob(belly, V(5, 5, 6), bc, RGB(255, 176, 40), M.Neon), RGB(255, 176, 40), 20)
+	local jaws, jc = station("Jaws", "Sharper Jaws", V(22, -54, -122), RGB(140, 220, 255))
+	for _, s in { -1, 1 } do
+		light(part(jaws, V(1, 5, 1.4), jc * C(s * 1.4, 0, 0) * A(0, 0, s * 0.35), RGB(120, 210, 255), M.Neon), RGB(120, 210, 255), 14, 1)
+	end
+
+	local function room(text, x)
+		sign(part(colony, V(1, 1, 1), C(x, -46, -125), RGB(0, 0, 0), nil, { Transparency = 1, CanCollide = false }), text, 0, RGB(200, 190, 180))
+	end
+	room("Nursery (coming soon)", -95)
+	room("Dig Site (coming soon)", 95)
+
+	---------------------------------------------------------------- spawn, light
+	world.Parent = workspace
+	local spawnPad = workspace:FindFirstChildOfClass("SpawnLocation") or Instance.new("SpawnLocation")
+	spawnPad.Anchored, spawnPad.CanCollide, spawnPad.Transparency = true, false, 1
+	spawnPad.Size, spawnPad.CFrame = V(10, 1, 10), C(0, 2.5, 82) * A(0, math.pi, 0)
+	for _, d in spawnPad:GetChildren() do if d:IsA("Decal") then d:Destroy() end end
+	spawnPad.Parent = workspace
+	local baseplate = workspace:FindFirstChild("Baseplate")
+	if baseplate then baseplate:Destroy() end
+	local L = game:GetService("Lighting")
+	local dof = L:FindFirstChildOfClass("DepthOfFieldEffect")
+	if dof then dof.Enabled = false end
+	L.ClockTime, L.Brightness, L.OutdoorAmbient = 14.5, 3, RGB(130, 130, 120)
+	game:GetService("StarterPlayer").CharacterWalkSpeed = 24
+	return #world:GetDescendants()
+end
