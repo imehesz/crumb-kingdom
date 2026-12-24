@@ -45,7 +45,8 @@ function AntUi.reveal(name, note)
 	local id, def = revealId, defs[name]
 	local color = Config.Rarity[def.Rarity]
 	for _, c in card:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
-	cardStroke.Color, cardScale.Scale, card.Visible = Hud.AMBER, 1, true
+	local full = Hud.mode == "phone" and 0.85 or 1
+	cardStroke.Color, cardScale.Scale, card.Visible = Hud.AMBER, full, true
 
 	local egg = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(104, 136), BackgroundColor3 = Hud.CREAM }, card)
 	make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, egg)
@@ -59,8 +60,8 @@ function AntUi.reveal(name, note)
 	egg:Destroy()
 
 	cardStroke.Color = color
-	cardScale.Scale = 0.75
-	TweenService:Create(cardScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	cardScale.Scale = full * 0.75
+	TweenService:Create(cardScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = full }):Play()
 	local _, ant = portrait(def, card, UDim2.fromOffset(180, 140), UDim2.new(0.5, 0, 0, 82))
 	label({ Position = UDim2.fromOffset(0, 150), Size = UDim2.new(1, 0, 0, 34), Text = def.Name, TextSize = 32, TextColor3 = color }, card)
 	label({ Position = UDim2.fromOffset(0, 184), Size = UDim2.new(1, 0, 0, 22), Text = def.Rarity, TextSize = 20 }, card)
@@ -77,8 +78,10 @@ end
 ---------------------------------------------------------------- squad button + panel
 local button = make("TextButton", { Position = UDim2.new(0, 14, 0.36, 0), Size = UDim2.fromOffset(116, 52), BackgroundColor3 = Hud.INK, BackgroundTransparency = 0.15, Text = "", FontFace = Hud.FONT, TextSize = 21, TextColor3 = Hud.CREAM }, Hud.gui)
 round(button, 16)
+Hud.layout(button, { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(104, 44), TextSize = 17 }, { Position = UDim2.fromOffset(14, 10) })
 local panel = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.86, 0, 0.72, 0), BackgroundColor3 = Hud.INK, BackgroundTransparency = 0.05, Visible = false, Active = true }, Hud.gui)
 make("UISizeConstraint", { MaxSize = Vector2.new(560, 440) }, panel)
+Hud.layout(panel, { Size = UDim2.new(0.86, 0, 0.96, 0), ZIndex = 5 }, { ZIndex = 5 })
 round(panel, 20)
 local title = label({ Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -90, 0, 40), TextSize = 26, TextXAlignment = Enum.TextXAlignment.Left }, panel)
 local close = make("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(48, 48), BackgroundColor3 = Color3.fromRGB(200, 74, 56), Text = "X", TextColor3 = Hud.CREAM, TextSize = 24, FontFace = Hud.FONT }, panel)
@@ -112,10 +115,20 @@ local function refresh()
 end
 
 function AntUi.isOpen() return panel.Visible end
+function AntUi.toggle() panel.Visible = not panel.Visible refresh() end
+
+-- Colors of an ant start loading when it is first drawn: draw one of each in a dot nobody sees,
+-- so a new ant is never white at its big reveal
+local function warmUp()
+	local dots = make("Frame", { Name = "WarmUp", Size = UDim2.fromOffset(4, 4), BackgroundTransparency = 1, ZIndex = -5 }, Hud.gui)
+	for _, def in Config.Ants do portrait(def, dots, UDim2.fromOffset(4, 4)) end
+	task.delay(40, dots.Destroy, dots)
+end
 
 function AntUi.start(hatched)
+	task.spawn(warmUp)
 	hatched.OnClientEvent:Connect(AntUi.reveal)
-	button.Activated:Connect(function() panel.Visible = not panel.Visible refresh() end)
+	button.Activated:Connect(AntUi.toggle)
 	close.Activated:Connect(function() panel.Visible = false end)
 	local folder = player:WaitForChild("Ants")
 	folder.ChildAdded:Connect(function() task.defer(refresh) end)

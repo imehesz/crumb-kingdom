@@ -22,11 +22,19 @@ end
 ---------------------------------------------------------------- tracker, right side
 local tracker = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 118), Size = UDim2.fromOffset(250, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, Hud.gui)
 make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, tracker)
+Hud.layout(tracker, { Position = UDim2.new(1, -8, 0, 4), Size = UDim2.fromOffset(218, 0) })
 
 local function drawTracker()
 	for _, c in tracker:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
 	for i, q in active do
 		local bring = canFeed(q)
+		if Hud.mode == "phone" then -- small and without a bar, in the giver's color
+			local row = make("Frame", { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = Hud.INK, BackgroundTransparency = 0.25 }, tracker)
+			round(row, 10)
+			label({ Position = UDim2.fromOffset(9, 0), Size = UDim2.new(1, -62, 1, 0), Text = q.done and "Done! Claim your reward" or bring and `Hand over {q.carry} food!` or q.text, TextSize = 13, TextWrapped = true, TextColor3 = (q.done or bring) and GREEN or Q.Givers[q.giver].Color, TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd }, row)
+			label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, 50, 1, 0), Text = `{q.have}/{q.need}`, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right }, row)
+			continue
+		end
 		local row = make("Frame", { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 58), BackgroundColor3 = Hud.INK, BackgroundTransparency = 0.25 }, tracker)
 		round(row, 12)
 		label({ Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 18), Text = Q.Givers[q.giver].Name, TextSize = 15, TextColor3 = Q.Givers[q.giver].Color, TextXAlignment = LEFT }, row)
@@ -69,12 +77,18 @@ function QuestUi.first() return active[1] end
 local dialogId = 0
 local box = make("TextButton", { Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -76), Size = UDim2.new(0.8, 0, 0, 168), BackgroundColor3 = Hud.INK, BackgroundTransparency = 0.06, Visible = false }, Hud.gui)
 make("UISizeConstraint", { MaxSize = Vector2.new(620, 168) }, box)
+Hud.layout(box, { Position = UDim2.new(0.5, -38, 1, -46), Size = UDim2.new(1, -310, 0, 158) })
 round(box, 20)
 local boxStroke = make("UIStroke", { Thickness = 4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, box)
 local who = label({ Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -40, 0, 28), TextSize = 24, TextXAlignment = LEFT }, box)
 local line = label({ Position = UDim2.fromOffset(20, 40), Size = UDim2.new(1, -40, 0, 64), TextSize = 19, TextWrapped = true, TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top }, box)
 local goal = label({ Position = UDim2.fromOffset(20, 106), Size = UDim2.new(1, -40, 0, 24), TextSize = 19, TextColor3 = Hud.AMBER, TextXAlignment = LEFT }, box)
 local reward = label({ Position = UDim2.fromOffset(20, 132), Size = UDim2.new(1, -40, 0, 24), TextSize = 17, TextColor3 = GREEN, TextXAlignment = LEFT }, box)
+
+Hud.layout(who, { Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -32, 0, 22), TextSize = 19 })
+Hud.layout(line, { Position = UDim2.fromOffset(16, 32), Size = UDim2.new(1, -32, 0, 66), TextSize = 16 })
+Hud.layout(goal, { Position = UDim2.fromOffset(16, 100), Size = UDim2.new(1, -32, 0, 22), TextSize = 15 })
+Hud.layout(reward, { Position = UDim2.fromOffset(16, 124), Size = UDim2.new(1, -32, 0, 22), TextSize = 15 })
 
 local function showDialog(d)
 	dialogId += 1
@@ -168,6 +182,7 @@ function QuestUi.start(remotes)
 	end
 	player:GetAttributeChangedSignal("Quests"):Connect(refresh)
 	refresh()
+	Hud.onMode(drawTracker)
 	remotes:WaitForChild("Dialog").OnClientEvent:Connect(showDialog)
 	box.Activated:Connect(function() dialogId += 1 box.Visible = false end)
 	player:GetAttributeChangedSignal("AntCount"):Connect(refreshWebs)
@@ -179,6 +194,7 @@ function QuestUi.start(remotes)
 	local wipe = RunService:IsStudio() and remotes:WaitForChild("StartOver", 10)
 	if wipe then
 		local b = make("TextButton", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -14), Size = UDim2.fromOffset(170, 40), BackgroundColor3 = Color3.fromRGB(120, 60, 52), Text = "Start over (test)", TextColor3 = Hud.CREAM, TextSize = 17, FontFace = Hud.FONT }, Hud.gui)
+		Hud.layout(b, { Visible = false }, { Visible = false })
 		round(b, 12)
 		local armed = 0
 		b.Activated:Connect(function()

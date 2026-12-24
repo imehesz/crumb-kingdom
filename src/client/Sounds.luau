@@ -107,6 +107,7 @@ end
 local function musicButton(remote)
 	local button = Hud.make("TextButton", { Name = "MusicButton", Position = UDim2.new(0, 14, 0.36, 60), Size = UDim2.fromOffset(116, 46), BackgroundColor3 = Hud.INK, BackgroundTransparency = 0.15, FontFace = Hud.FONT, TextSize = 18, TextColor3 = Hud.CREAM }, Hud.gui)
 	Hud.round(button, 16)
+	Hud.layout(button, { Position = UDim2.fromOffset(8, 52), Size = UDim2.fromOffset(104, 40), TextSize = 16 }, { Position = UDim2.fromOffset(14, 70) })
 	local function refresh()
 		local off = player:GetAttribute("MusicOff")
 		button.Text = off and "Music: off" or "Music: on"

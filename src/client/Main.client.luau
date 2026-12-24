@@ -66,6 +66,13 @@ end
 local dropTouch = Instance.new("InputBinding")
 dropTouch.UIButton = Hud.DropButton
 dropTouch.Parent = dropAction
+local squadAction = Instance.new("InputAction")
+squadAction.Name = "Squad"
+squadAction.Parent = context
+local squadKey = Instance.new("InputBinding")
+squadKey.KeyCode = Enum.KeyCode.DPadLeft
+squadKey.Parent = squadAction
+squadAction.Pressed:Connect(AntUi.toggle)
 inputs.Parent = ReplicatedStorage
 homeAction.Pressed:Connect(Digging.start(remotes))
 task.spawn(function() dropAction.Pressed:Connect(Herd.start(remotes)) end)

@@ -1,6 +1,7 @@
 -- Builds the screen UI in code and keeps it in sync with the player's attributes.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 
 local INK, CREAM, AMBER = Color3.fromRGB(43, 24, 16), Color3.fromRGB(255, 243, 219), Color3.fromRGB(255, 176, 40)
@@ -26,6 +27,37 @@ local function label(props, parent)
 end
 
 Hud.gui, Hud.make, Hud.label, Hud.round = gui, make, label, round
+
+---------------------------------------------------------------- one layout per kind of screen
+-- "desk" is how everything is built. Touch screens move things away from the thumbs:
+-- the left thumb walks (bottom left), the right one jumps (bottom right corner) and bites.
+Hud.mode = "desk"
+local layouts, watchers = {}, {}
+local function findMode()
+	if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then return "desk" end
+	return gui.AbsoluteSize.Y < 480 and "phone" or "tablet"
+end
+local function arrange(l)
+	for k, v in l.desk do l.object[k] = v end
+	for k, v in l[Hud.mode] or {} do l.object[k] = v end
+end
+-- phone / tablet: only the properties that differ from how the object was made
+function Hud.layout(object, phone, tablet)
+	local l = { object = object, phone = phone, tablet = tablet, desk = {} }
+	for _, props in { phone, tablet or {} } do
+		for k in props do l.desk[k] = object[k] end
+	end
+	table.insert(layouts, l)
+	arrange(l)
+end
+function Hud.onMode(fn) table.insert(watchers, fn) fn() end
+local function refreshMode()
+	local mode = findMode()
+	if mode == Hud.mode then return end
+	Hud.mode = mode
+	for _, l in layouts do arrange(l) end
+	for _, fn in watchers do fn() end
+end
 
 local pill = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -166, 0, 10), Size = UDim2.fromOffset(190, 46), BackgroundColor3 = INK, BackgroundTransparency = 0.15 }, gui)
 round(pill, 23)
@@ -73,7 +105,21 @@ local notice = label({ AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 10, Positio
 local noticeStroke = make("UIStroke", { Color = INK, Thickness = 3, Transparency = 1 }, notice)
 
 Hud.BiteButton = make("TextButton", { Name = "BiteButton", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -150, 1, -40), Size = UDim2.fromOffset(92, 92), BackgroundColor3 = AMBER, Text = "BITE", TextColor3 = INK, TextSize = 24, FontFace = FONT, Visible = false }, gui)
-round(Hud.BiteButton, 46)
+make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, Hud.BiteButton)
+
+-- Phone: buttons top left, numbers in the middle, quests top right, thumbs at the bottom
+Hud.layout(pill, { Position = UDim2.new(0.5, -168, 0, 4), Size = UDim2.fromOffset(108, 34) })
+Hud.layout(gemPill, { Position = UDim2.new(0.5, -62, 0, 4), Size = UDim2.fromOffset(92, 34) })
+Hud.layout(honeyPill, { Position = UDim2.new(0.5, 49, 0, 4), Size = UDim2.fromOffset(118, 34) })
+for _, t in { foodText, gemText, honeyText } do Hud.layout(t, { TextSize = 16 }) end
+Hud.layout(goal, { Position = UDim2.new(0.5, -57, 0, 41), Size = UDim2.new(1, -365, 0, 34), TextSize = 16, TextWrapped = true })
+Hud.layout(digInfo, { Position = UDim2.new(0.5, -57, 0, 77), Size = UDim2.new(1, -365, 0, 34), TextSize = 15, TextWrapped = true })
+Hud.layout(notice, { Position = UDim2.new(0.5, -20, 0, 132), Size = UDim2.new(1, -260, 0, 44), TextSize = 21, TextWrapped = true })
+Hud.layout(bar, { Position = UDim2.new(0.5, 0, 1, -8) })
+Hud.layout(feastText, { Position = UDim2.new(0.5, 0, 1, -46), TextSize = 16 })
+Hud.layout(Hud.BiteButton, { Position = UDim2.new(1, -106, 1, -14), Size = UDim2.fromOffset(88, 88) }, { Position = UDim2.new(1, -185, 1, -90), Size = UDim2.fromOffset(110, 110) })
+Hud.layout(Hud.HomeButton, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 122), Size = UDim2.fromOffset(118, 46) }, { AnchorPoint = Vector2.one, Position = UDim2.new(1, -185, 1, -214) })
+Hud.layout(Hud.DropButton, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -138, 0, 122), Size = UDim2.fromOffset(118, 46) }, { AnchorPoint = Vector2.one, Position = UDim2.new(1, -185, 1, -274) })
 
 function Hud.digInfo(text)
 	digInfo.Visible = text ~= nil
@@ -133,6 +179,9 @@ end
 
 function Hud.start()
 	gui.Parent = player:WaitForChild("PlayerGui")
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshMode)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshMode)
+	refreshMode()
 	player:GetAttributeChangedSignal("Carry"):Connect(refreshBar)
 	player:GetAttributeChangedSignal("Belly"):Connect(refreshBar)
 	player:GetAttributeChangedSignal("Food"):Connect(refreshFood)
