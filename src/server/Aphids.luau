@@ -89,7 +89,7 @@ function Aphids.pick(player, body, perch, kind)
 	carried.Anchored = false
 	local weld = Instance.new("Weld")
 	weld.Part0, weld.Part1 = head, carried
-	weld.C0 = CFrame.new(0, head.Size.Y / 2 + carried.Size.Y / 2 + 0.15, 0.1)
+	weld.C0 = CFrame.new(0, (head.Parent:GetAttribute("HeadTop") or head.Size.Y / 2) + carried.Size.Y / 2 + 0.15, 0.1)
 	weld.Parent = carried
 	carried.CFrame = head.CFrame * weld.C0
 	carried.Parent = root.Parent

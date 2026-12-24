@@ -80,18 +80,14 @@ local function rootPart()
 	return player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 end
 
-local jawRest = setmetatable({}, { __mode = "k" })
-local function chomp()
-	local char = player.Character
-	for name, side in { JawL = -1, JawR = 1 } do
-		local jaw = char and char:FindFirstChild(name)
-		local weld = jaw and jaw:FindFirstChild("AntWeld")
-		if weld then
-			jawRest[weld] = jawRest[weld] or weld.C0
-			weld.C0 = jawRest[weld] * CFrame.Angles(0, -side * 0.7, 0)
-			TweenService:Create(weld, TweenInfo.new(0.2, Enum.EasingStyle.Back), { C0 = jawRest[weld] }):Play()
-		end
-	end
+local headRest = setmetatable({}, { __mode = "k" })
+local function chomp() -- a quick nod
+	local head = player.Character and player.Character:FindFirstChild("AntHead")
+	local weld = head and head:FindFirstChild("AntWeld")
+	if not weld then return end
+	headRest[weld] = headRest[weld] or weld.C0
+	weld.C0 = CFrame.new(0, 0, -0.25) * CFrame.Angles(-0.3, 0, 0) * headRest[weld]
+	TweenService:Create(weld, TweenInfo.new(0.2, Enum.EasingStyle.Back), { C0 = headRest[weld] }):Play()
 end
 
 local nextBite = 0
