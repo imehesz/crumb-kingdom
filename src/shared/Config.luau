@@ -9,23 +9,34 @@ Config.World = {
 	PantryRadius = 9,
 	UndergroundY = -8,
 	Nest = Vector3.new(-95, -53, -125),
+	Queen = Vector3.new(0, -51, -141),
 }
 
 Config.Fields = {
 	{
-		Name = "Crumb Patch", Center = Vector3.new(0, 2, 135), Radius = 34, Nodes = 110,
+		Name = "Crumb Patch", Center = Vector3.new(0, 2, 135), Radius = 34, Nodes = 110, Ants = 0, -- Ants = squad size that opens it
 		Value = 1, Shape = "Block", Size = 2.6,
 		Colors = { Color3.fromRGB(214, 160, 92), Color3.fromRGB(188, 128, 66), Color3.fromRGB(235, 190, 120) },
 	},
 	{
-		Name = "Berry Bramble", Center = Vector3.new(-140, 2, 60), Radius = 34, Nodes = 100,
+		Name = "Berry Bramble", Center = Vector3.new(-140, 2, 60), Radius = 34, Nodes = 100, Ants = 3,
 		Value = 2, Shape = "Ball", Size = 3,
 		Colors = { Color3.fromRGB(214, 40, 70), Color3.fromRGB(150, 40, 130), Color3.fromRGB(240, 80, 90) },
 	},
 	{
-		Name = "Sugar Spill", Center = Vector3.new(140, 2, 60), Radius = 34, Nodes = 100,
+		Name = "Sugar Spill", Center = Vector3.new(140, 2, 60), Radius = 34, Nodes = 100, Ants = 6,
 		Value = 3, Shape = "Block", Size = 2.2,
 		Colors = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(225, 240, 255), Color3.fromRGB(255, 225, 240) },
+	},
+	{
+		Name = "Picnic Blanket", Center = Vector3.new(0, 2, -165), Radius = 36, Nodes = 110, Ants = 9,
+		Value = 5, Shape = "Block", Size = 3,
+		Colors = { Color3.fromRGB(255, 205, 70), Color3.fromRGB(240, 120, 90), Color3.fromRGB(150, 205, 90) },
+	},
+	{
+		Name = "Honey Puddle", Center = Vector3.new(-150, 2, -130), Radius = 34, Nodes = 100, Ants = 12,
+		Value = 9, Shape = "Ball", Size = 3,
+		Colors = { Color3.fromRGB(255, 176, 40), Color3.fromRGB(255, 205, 80), Color3.fromRGB(235, 140, 30) },
 	},
 }
 
@@ -78,7 +89,7 @@ Config.Ants = {
 }
 Config.MaxAnts = 12
 -- TEMPORARY, for testing: start with one of every ant. Only works in Studio, never for real players.
-Config.TestSquad = true
+Config.TestSquad = false
 Config.AntReach = 20 -- how far from you ants look for food
 Config.AntTravel = 0.8 -- seconds from setting off to biting
 Config.HatchTime = 1.6
@@ -129,6 +140,56 @@ end
 function Config.inDigZone(pos: Vector3): boolean
 	local lo, hi = Config.Dig.Min, Config.Dig.Max
 	return pos.X > 98 and pos.X < hi.X + 5 and pos.Y > lo.Y - 5 and pos.Y < hi.Y and pos.Z > lo.Z - 5 and pos.Z < hi.Z + 5
+end
+
+-- Quests. Goals: Bring (hand over food from Target, straight from the belly), Gather (Target = field), Stock, Hatch, Gems, Chamber count up; Ants and Level look at what you own.
+Config.Quests = {
+	Order = { "Queen", "Dot", "Digby" },
+	Givers = {
+		Queen = { Name = "The Queen", Color = rgb(255, 205, 60), Marker = 20, Finished = "You built a kingdom out of crumbs. I could not be prouder! More adventures are coming." },
+		Dot = { Name = "Dot the Ladybug", Color = rgb(255, 110, 100), Marker = 9,
+			More = "Nom nom nom! Still a little hungry, though.",
+			Wrong = "Smells nice, but that's not what I'm craving! Empty your belly at the pantry first.",
+			Lines = {
+			"Oh, hello! I counted my spots and now I'm hungry. Could you help?", "Rumour says you have the best jaws in the garden. Show me!",
+			"I'm throwing a party. Nobody told me parties need snacks!", "One more tiny favour? Well... tiny for a ladybug.",
+		} },
+		Digby = { Name = "Digby the Beetle", Color = rgb(120, 190, 255), Marker = 9, Lines = {
+			"Hard hat on? Good. There's shiny stuff in these walls!", "I dropped my lunch down there. Bring gems, I'll buy a new one.",
+			"I've dug here for forty days. That's six hundred in beetle years!", "My antennae say there's a hidden chamber out there. Yours should tingle too.",
+		} },
+	},
+	Queen = {
+		{ Goal = "Gather", Amount = 30, Food = 30, Line = "Welcome, little one! Our pantry is empty. Gather some crumbs up in the garden." },
+		{ Goal = "Stock", Amount = 50, Food = 40, Line = "Lovely! Food only counts once it's home. Stand on the leaf and stock the pantry." },
+		{ Goal = "Hatch", Amount = 1, Food = 60, Line = "A kingdom of one is a lonely place. Hatch an egg in the Nursery!" },
+		{ Goal = "Level", Target = "Belly", Amount = 2, Food = 80, Line = "Your belly is far too small for a royal gatherer. Grow it at the station." },
+		{ Goal = "Ants", Amount = 3, Gems = 5, Line = "Three ants are strong enough to tear down the webs around the Berry Bramble." },
+		{ Goal = "Gather", Target = "Berry Bramble", Amount = 150, Food = 200, Line = "Berries! I haven't tasted berries since I was an egg." },
+		{ Goal = "Gems", Amount = 25, Gems = 15, Line = "I hear something sparkling under us. Take the tunnel to the Dig Site." },
+		{ Goal = "Level", Target = "Claws", Amount = 2, Food = 300, Line = "Soil is easy. For clay you will need stronger claws." },
+		{ Goal = "Ants", Amount = 6, Gems = 25, Line = "Six ants can open the Sugar Spill. Think of the sugar!" },
+		{ Goal = "Chamber", Amount = 1, Gems = 40, Line = "The old queens hid treasure in secret chambers. Follow your antennae." },
+		{ Goal = "Gather", Target = "Sugar Spill", Amount = 600, Food = 900, Line = "Sugar for everyone! And a little extra for me." },
+		{ Goal = "Ants", Amount = 9, Gems = 60, Line = "The giants left a picnic behind our hill. Nine ants can claim it." },
+		{ Goal = "Gather", Target = "Picnic Blanket", Amount = 1500, Egg = "Royal", Line = "Cheese! Ham! Bring it all home, and one of my own eggs is yours." },
+		{ Goal = "Gems", Amount = 300, Food = 3000, Line = "A true kingdom needs a treasury. Dig deep, little one." },
+		{ Goal = "Ants", Amount = 12, Gems = 150, Line = "A full squad! Then even the sticky Honey Puddle is ours." },
+		{ Goal = "Gather", Target = "Honey Puddle", Amount = 6000, Egg = "Golden Ant", Line = "Bring me honey, and I will give you my finest child." },
+	},
+}
+function Config.questText(q): string
+	if q.Goal == "Gather" then return q.Target and `Gather in the {q.Target}` or "Gather food in the garden" end
+	if q.Goal == "Bring" then return `Bring food from the {q.Target}` end
+	if q.Goal == "Level" then return `{Config.Upgrades[q.Target].Title} level {q.Amount}` end
+	return ({ Stock = "Stock the pantry", Hatch = "Hatch an egg", Gems = "Dig up gems", Chamber = "Find a hidden chamber", Ants = "Grow your squad" })[q.Goal]
+end
+function Config.rewardText(q): string
+	local t = {}
+	if q.Food then table.insert(t, q.Food .. " food") end
+	if q.Gems then table.insert(t, q.Gems .. " gems") end
+	if q.Egg then table.insert(t, q.Egg == "Royal" and "a Royal Egg" or "a " .. q.Egg) end
+	return table.concat(t, " + ")
 end
 
 return Config

@@ -11,12 +11,14 @@ local Hud = require(script.Parent:WaitForChild("Hud"))
 local AntSquad = require(script.Parent:WaitForChild("AntSquad"))
 local AntUi = require(script.Parent:WaitForChild("AntUi"))
 local Digging = require(script.Parent:WaitForChild("Digging"))
+local QuestUi = require(script.Parent:WaitForChild("QuestUi"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local W = Config.World
 
 Hud.start()
 AntSquad.start(remotes:WaitForChild("AntWork"))
 task.spawn(AntUi.start, remotes:WaitForChild("Hatched"))
+task.spawn(QuestUi.start, remotes)
 
 -- Input: one Bite action for mouse, keyboard, gamepad and touch
 local inputs = Instance.new("Folder")
@@ -72,7 +74,7 @@ end
 
 local nextBite = 0
 RunService.Heartbeat:Connect(function()
-	if not biteAction:GetState() or AntUi.isOpen() or os.clock() < nextBite or not rootPart() then return end
+	if not player:GetAttribute("Loaded") or not biteAction:GetState() or AntUi.isOpen() or os.clock() < nextBite or not rootPart() then return end
 	nextBite = os.clock() + Config.Gather.Cooldown
 	chomp()
 	if Config.inDigZone(rootPart().Position) then
@@ -164,7 +166,10 @@ while true do
 		Hud.goal(digGoal)
 	elseif carry >= cap or (under and carry > 0) then
 		aim = under and W.PantryPad or W.TunnelMouth
-		Hud.goal(under and "Stand on the leaf to stock the pantry" or "Belly full! Head down into the anthill")
+		Hud.goal(under and "Stand on the leaf to stock the pantry" or QuestUi.carrying("Dot") and "Belly full! Feed Dot, or head down into the anthill" or "Belly full! Head down into the anthill")
+	elseif QuestUi.ready("Queen") then
+		aim = under and W.Queen or W.TunnelMouth
+		Hud.goal("The Queen has a reward for you!")
 	elseif antCount < Config.MaxAnts and food >= (player:GetAttribute("EggCost") or math.huge) then
 		aim = under and W.Nest or W.TunnelMouth
 		Hud.goal(under and "Hatch an ant egg in the Nursery" or "You can afford an egg! Visit the Nursery")

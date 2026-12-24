@@ -31,7 +31,7 @@ end
 local function track(player)
 	local squad = { ants = {}, order = {}, trail = {} }
 	squads[player] = squad
-	local folder = player:WaitForChild("Ants", 30)
+	local folder = player:WaitForChild("Ants", 300)
 	if not folder or squads[player] ~= squad then return end
 	local function add(c)
 		local def, id = defs[c:GetAttribute("Type")], tonumber(c.Name)

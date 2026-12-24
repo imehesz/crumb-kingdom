@@ -155,6 +155,8 @@ local function dig(player, dir, api)
 				gems[model] = nil
 				model:Destroy()
 				player:SetAttribute("Gems", player:GetAttribute("Gems") + gem.value)
+				api.quest(player, "Gems", gem.value)
+				if gem.geode then api.quest(player, "Chamber", 1) end
 				table.insert(found, { text = `+{gem.value} {gem.name}`, pos = gem.pos, color = gem.color })
 				if gem.geode then
 					api.notice:FireAllClients(`{player.DisplayName} found a hidden chamber! +{gem.value} gems`)

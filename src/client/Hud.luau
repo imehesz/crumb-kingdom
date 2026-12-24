@@ -54,7 +54,7 @@ round(fill, 17)
 local barText = label({ Size = UDim2.fromScale(1, 1), TextSize = 20 }, bar)
 make("UIStroke", { Color = INK, Thickness = 2 }, barText)
 
-local notice = label({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.new(0.9, 0, 0, 40), TextSize = 30, TextTransparency = 1 }, gui)
+local notice = label({ AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 10, Position = UDim2.fromScale(0.5, 0.245), Size = UDim2.new(0.9, 0, 0, 40), TextSize = 30, TextTransparency = 1 }, gui)
 local noticeStroke = make("UIStroke", { Color = INK, Thickness = 3, Transparency = 1 }, notice)
 
 Hud.BiteButton = make("TextButton", { Name = "BiteButton", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -150, 1, -40), Size = UDim2.fromOffset(92, 92), BackgroundColor3 = AMBER, Text = "BITE", TextColor3 = INK, TextSize = 24, FontFace = FONT, Visible = false }, gui)

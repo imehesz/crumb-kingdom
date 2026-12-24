@@ -1,11 +1,15 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Fields = require(script.Parent.Fields)
 local AntSuit = require(script.Parent.AntSuit)
 local Ants = require(script.Parent.Ants)
 local DigSite = require(script.Parent.DigSite)
+local Quests = require(script.Parent.Quests)
+local Save = require(script.Parent.Save)
+local Belly = require(script.Parent.Belly)
 
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
@@ -18,13 +22,27 @@ end
 local Bite, Gathered, Notice = remote("Bite"), remote("Gathered"), remote("Notice")
 local Hatched, AntWork = remote("Hatched"), remote("AntWork")
 local Dig, Dug, Home = remote("Dig"), remote("Dug"), remote("Home")
+local Dialog = remote("Dialog")
+local StartOver = RunService:IsStudio() and remote("StartOver") or nil
 remotes.Parent = ReplicatedStorage
 
 local lastBite = {}
 
-local function setCarry(player, amount)
+-- `field` says where newly gathered food came from
+local function setCarry(player, amount, field)
+	local gained = amount - (player:GetAttribute("Carry") or 0)
+	if field and gained > 0 then Belly.add(player, field, gained) end
+	Belly.fit(player, amount)
 	player:SetAttribute("Carry", amount)
 	AntSuit.setFullness(player.Character, math.clamp(amount / player:GetAttribute("Belly"), 0, 1))
+	Quests.refresh(player)
+end
+
+-- A character eats up to `amount` of one food out of the player's belly
+local function feed(player, field, amount)
+	local got = Belly.take(player, field, math.min(amount, player:GetAttribute("Carry")))
+	if got > 0 then setCarry(player, player:GetAttribute("Carry") - got) end
+	return got
 end
 
 -- Upgrade levels plus ant bonuses -> the numbers the game uses
@@ -38,18 +56,45 @@ end
 
 local function onCharacter(player, char)
 	AntSuit.wear(char)
-	setCarry(player, player:GetAttribute("Carry"))
+	if player:GetAttribute("Loaded") then setCarry(player, player:GetAttribute("Carry")) end
 end
 
 local antApi -- filled in below
 
-local function onPlayer(player)
-	player:SetAttribute("Food", 0)
-	player:SetAttribute("Gems", 0)
-	player:SetAttribute("Carry", 0)
-	for key in Config.Upgrades do player:SetAttribute(key .. "Level", 1) end
+-- Puts saved progress (or an empty table for a fresh start) onto the player
+local function apply(player, data)
+	for _, key in { "Food", "Gems", "Carry" } do player:SetAttribute(key, data[key] or 0) end
+	local levels = data.Levels or {}
+	for key, def in Config.Upgrades do
+		player:SetAttribute(key .. "Level", math.clamp(levels[key] or 1, 1, #def.Levels))
+		player:SetAttribute(key .. "Bonus", 0)
+	end
+	-- the belly must fit what was carried before ant bonuses are counted
+	local carried = data.Carry or 0
 	refreshStats(player)
-	Ants.setup(player, antApi)
+	Ants.setup(player, antApi, data.Ants, data.EggsHatched, data.RoyalHatched)
+	-- saves from before bellies remembered the kind of food: call it crumbs
+	Belly.load(player, data.Contents or (carried > 0 and { [Config.Fields[1].Name] = carried } or nil))
+	setCarry(player, math.min(carried, player:GetAttribute("Belly")))
+	Quests.load(player, data.Quests)
+end
+
+local function collect(player)
+	if not player:GetAttribute("Loaded") then return nil end
+	local data = { Version = 1, Levels = {}, Ants = Ants.list(player), Quests = Quests.data(player), Contents = Belly.data(player) }
+	for _, key in { "Food", "Gems", "Carry", "EggsHatched", "RoyalHatched" } do data[key] = player:GetAttribute(key) end
+	for key in Config.Upgrades do data.Levels[key] = player:GetAttribute(key .. "Level") end
+	return data
+end
+
+local function onPlayer(player)
+	local data = Save.load(player)
+	if not player.Parent then return end
+	apply(player, data or {})
+	player:SetAttribute("Loaded", true)
+	if not data then
+		task.delay(4, function() Notice:FireClient(player, "Heads up: progress is not being saved right now") end)
+	end
 	player.CharacterAdded:Connect(function(char) onCharacter(player, char) end)
 	if player.Character then onCharacter(player, player.Character) end
 end
@@ -68,10 +113,11 @@ Bite.OnServerEvent:Connect(function(player)
 	if not root or not capacity then return end
 	lastBite[player] = now
 	local carry = player:GetAttribute("Carry")
-	local gained, pos, color = Fields.bite(root.Position + root.CFrame.LookVector * 2, player:GetAttribute("Jaws"), capacity - carry)
+	local gained, pos, color, where = Fields.bite(root.Position + root.CFrame.LookVector * 2, player:GetAttribute("Jaws"), capacity - carry, player:GetAttribute("AntCount") or 0)
 	if gained > 0 then
-		setCarry(player, carry + gained)
+		setCarry(player, carry + gained, where)
 		Gathered:FireClient(player, gained, pos, color)
+		Quests.event(player, "Gather", gained, where)
 	end
 end)
 
@@ -80,6 +126,7 @@ local function hookUpgrades()
 	for key, def in Config.Upgrades do
 		local prompt = stations:WaitForChild(key):WaitForChild("Base"):WaitForChild("Prompt")
 		prompt.Triggered:Connect(function(player)
+			if not player:GetAttribute("Loaded") then return end
 			local level = player:GetAttribute(key .. "Level")
 			local nextLevel = def.Levels[level + 1]
 			if not nextLevel then
@@ -101,18 +148,30 @@ local function hookUpgrades()
 end
 
 antApi = {
-	rootOf = rootOf, setCarry = setCarry, refreshStats = refreshStats,
+	rootOf = rootOf, setCarry = setCarry, feed = feed, carried = Belly.of, refreshStats = refreshStats,
+	dialog = Dialog, quest = Quests.event, giveAnt = function(player, kind) task.spawn(Ants.give, player, kind, antApi) end,
 	dig = Dig, dug = Dug, home = Home,
 	notice = Notice, hatched = Hatched, antWork = AntWork, gathered = Gathered,
 }
 Fields.start()
 Ants.start(antApi)
 task.spawn(DigSite.start, antApi)
+Quests.start(antApi)
+Save.start(collect)
+if StartOver then
+	StartOver.OnServerEvent:Connect(function(player)
+		if player:GetAttribute("Loaded") then apply(player, {}) end
+	end)
+end
 Players.PlayerAdded:Connect(onPlayer)
 Players.PlayerRemoving:Connect(function(player)
+	local data = collect(player)
 	lastBite[player] = nil
 	Ants.remove(player)
 	DigSite.remove(player)
+	Quests.remove(player)
+	Belly.remove(player)
+	if data then Save.release(player, data) end
 end)
 for _, player in Players:GetPlayers() do task.spawn(onPlayer, player) end
 task.spawn(hookUpgrades)
@@ -129,6 +188,7 @@ while true do
 				local drop = math.min(carry, math.ceil(player:GetAttribute("Belly") * 0.08))
 				setCarry(player, carry - drop)
 				player:SetAttribute("Food", player:GetAttribute("Food") + drop)
+				Quests.event(player, "Stock", drop)
 			end
 		end
 	end

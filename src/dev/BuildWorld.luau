@@ -17,8 +17,10 @@ return function()
 	end
 	local garden, colony, stations = folder("Garden"), folder("Colony"), folder("Stations")
 
+	local spot, spots = nil, {} -- where the plant being built stands, so later areas can clear it whole
 	local function part(parent, size, cf, color, mat, props)
 		local p = Instance.new("Part")
+		if spot then spots[p] = spot end
 		p.Anchored = true
 		p.Size, p.CFrame, p.Color, p.Material = size, cf, color, mat or M.SmoothPlastic
 		for k, v in props or {} do p[k] = v end
@@ -67,6 +69,7 @@ return function()
 	T:FillCylinder(C(0, -2, 92), 4, 14, M.Ground)
 	for _, f in {
 		{ V(0, -2, 135), M.Sand }, { V(-140, -2, 60), M.LeafyGrass }, { V(140, -2, 60), M.Limestone },
+		{ V(0, -2, -165), M.Grass }, { V(-150, -2, -130), M.Sand },
 	} do
 		T:FillCylinder(C(f[1]), 4, 38, f[2])
 	end
@@ -105,7 +108,10 @@ return function()
 			end
 			-- keep walking lanes from the anthill to the side fields
 			if math.abs(x) < 140 and math.abs(z - (100 - math.abs(x) * 0.29)) < 9 + margin then ok = false end
-			if ok then return x, z end
+			if ok then
+				spot = V(x, 0, z)
+				return x, z
+			end
 		end
 	end
 	for _ = 1, 230 do
@@ -121,6 +127,7 @@ return function()
 			tip.Size, tip.Color = V(0.7, h * 0.7, w), green:Lerp(RGB(200, 230, 110), 0.25)
 			tip.CFrame = top * C(0, h * 0.35, 0) * A(0, math.pi / 2, 0)
 			tip.Parent = garden
+			spots[tip] = spot
 		end
 	end
 	task.wait()
@@ -156,6 +163,12 @@ return function()
 			blob(garden, V(s, s * 0.6, s * 0.8), C(x, s * 0.12, z) * A(0, rng:NextNumber(0, 6.28), 0), RGB(140, 140, 146):Lerp(RGB(185, 175, 160), rng:NextNumber()), M.Slate)
 		end
 	end
+	spot = nil
+	for p, s in spots do
+		for _, c in { V(0, 0, -165), V(-150, 0, -130), V(24, 0, 98) } do
+			if p.Parent and (s - c).Magnitude < (c.X == 24 and 12 or 54) then p:Destroy() end
+		end
+	end
 	-- landmarks: cookie, berries, sugar cubes
 	local cookie = C(0, 17, 200) * A(math.rad(68), 0, 0)
 	pole(garden, 6, 46, cookie, RGB(205, 145, 78))
@@ -170,6 +183,26 @@ return function()
 	for _, c in { { 190, 6, 28, 0.2 }, { 203, 6, 36, 0.7 }, { 192, 6, 44, -0.3 }, { 195, 18, 35, 0.4 } } do
 		part(garden, V(12, 12, 12), C(c[1], c[2], c[3]) * A(0, c[4], 0), RGB(250, 250, 255), M.Sand)
 	end
+	-- picnic: checkered blanket, apple, cheese
+	for i = -4, 3 do
+		for j = -4, 3 do
+			part(garden, V(10, 0.4, 10), C(i * 10 + 5, 2, -165 + j * 10 + 5), (i + j) % 2 == 0 and RGB(214, 60, 56) or RGB(250, 244, 232), M.Fabric)
+		end
+	end
+	blob(garden, V(34, 31, 34), C(-34, 14, -222), RGB(206, 44, 48))
+	pole(garden, 9, 1.8, C(-34, 32, -222) * A(0, 0, 0.2), RGB(104, 72, 44), M.Wood)
+	blob(garden, V(10, 1.4, 5), C(-28, 35, -222) * A(0, 0.4, 0.4), RGB(96, 178, 70))
+	local cheese = Instance.new("WedgePart")
+	cheese.Anchored, cheese.Material, cheese.Color = true, M.SmoothPlastic, RGB(255, 205, 70)
+	cheese.Size, cheese.CFrame = V(18, 20, 38), C(28, 11, -222) * A(0, math.pi / 2, 0)
+	cheese.Parent = garden
+	-- honey: a jar on its side, still dripping
+	pole(garden, 0.5, 70, C(-150, 2, -130), RGB(255, 180, 50), M.Glass, { Transparency = 0.15 })
+	local jar = C(-206, 17, -130)
+	part(garden, V(40, 32, 32), jar, RGB(225, 240, 250), M.Glass, { Shape = Enum.PartType.Cylinder, Transparency = 0.6 })
+	part(garden, V(37, 28, 28), jar * C(-0.5, 0, 0), RGB(255, 170, 40), M.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
+	part(garden, V(4, 28, 28), jar * C(21, 0, 0), RGB(255, 190, 70), M.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
+	blob(garden, V(30, 8, 22), C(-180, 3, -130), RGB(255, 180, 50))
 	-- fence keeps players in
 	for i = -16, 15 do
 		for side = 0, 3 do
@@ -181,7 +214,8 @@ return function()
 	for side = 0, 3 do
 		part(garden, V(520, 300, 2), A(0, side * math.pi / 2, 0) * C(0, 140, -251), RGB(0, 0, 0), nil, { Transparency = 1, CanQuery = false })
 	end
-	local fieldNames = { ["Crumb Patch"] = V(0, 0, 135), ["Berry Bramble"] = V(-140, 0, 60), ["Sugar Spill"] = V(140, 0, 60) }
+	local fieldNames = { ["Crumb Patch"] = V(0, 0, 135), ["Berry Bramble"] = V(-140, 0, 60), ["Sugar Spill"] = V(140, 0, 60),
+		["Picnic Blanket"] = V(0, 0, -165), ["Honey Puddle"] = V(-150, 0, -130) }
 	for name, p in fieldNames do
 		sign(part(garden, V(1, 1, 1), C(p + V(0, 26, 0)), RGB(0, 0, 0), nil, { Transparency = 1, CanCollide = false, CanQuery = false }), name, 0)
 	end
@@ -286,6 +320,48 @@ return function()
 	light(blob(royal, V(2.6, 3.8, 2.6), rc * C(0, 0.3, 0), RGB(255, 170, 40), M.Neon), RGB(255, 200, 90), 16, 1)
 	local royalBoard = part(royal, V(10, 6, 0.6), CFrame.lookAt(V(97, -46.5, -143), V(95, -48, -125)), RGB(70, 46, 34), M.Wood)
 	royalBoard.Name = "OddsBoard"
+
+	---------------------------------------------------------------- characters
+	local function talker(giver, name, pos, reach)
+		local m = Instance.new("Model")
+		m.Name = "Talk" .. giver
+		m.Parent = stations
+		local base = part(m, V(2, 2, 2), C(pos), RGB(0, 0, 0), nil, { Name = "Base", Transparency = 1, CanCollide = false, CanQuery = false })
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name, prompt.ObjectText, prompt.ActionText = "Prompt", name, "Talk"
+		prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0, reach, false
+		prompt.Parent = base
+		return m, base
+	end
+	talker("Queen", "The Queen", V(0, -50, -143), 18)
+	local dot, dotBase = talker("Dot", "Dot the Ladybug", V(24, 5, 98), 14)
+	local d = CFrame.lookAt(V(24, 2, 98), V(0, 2, 84))
+	blob(dot, V(8, 6.4, 9), d * C(0, 3.2, 1), RGB(222, 48, 44))
+	blob(dot, V(4.6, 4.4, 4), d * C(0, 3, -4), RGB(34, 26, 30))
+	part(dot, V(0.25, 0.4, 7.5), d * C(0, 6.25, 1.2), RGB(34, 26, 30))
+	for _, s in { -1, 1 } do
+		blob(dot, V(1.7, 2, 0.9), d * C(s * 1.1, 3.6, -5.6), RGB(255, 255, 255))
+		blob(dot, V(0.9, 1.2, 0.6), d * C(s * 1.0, 3.6, -6), RGB(20, 14, 16))
+		part(dot, V(0.25, 2.6, 0.25), d * C(s * 0.9, 6, -4.6) * A(-0.35, 0, -s * 0.35), RGB(34, 26, 30))
+		for _, k in { { 1.7, 5.6, -0.6 }, { 2.7, 4.7, 1.8 }, { 1.3, 5.7, 3 } } do
+			blob(dot, V(1.7, 1, 1.7), d * C(s * k[1], k[2], k[3]) * A(0, 0, -s * k[1] * 0.3), RGB(34, 26, 30))
+		end
+		for k = -1, 1 do part(dot, V(2.4, 0.5, 0.5), d * C(s * 3.8, 0.9, 1 + k * 2.4) * A(0, 0, -s * 0.6), RGB(34, 26, 30)) end
+	end
+	sign(dotBase, "Dot", 5.5, RGB(255, 170, 160))
+	local digby, digbyBase = talker("Digby", "Digby the Beetle", V(99, -51, -139), 13)
+	local g = CFrame.lookAt(V(99, -54, -139), V(90, -54, -124))
+	blob(digby, V(6.4, 5, 8), g * C(0, 2.7, 1), RGB(46, 84, 150))
+	blob(digby, V(4.2, 3.8, 3.4), g * C(0, 2.6, -3.4), RGB(34, 54, 96))
+	blob(digby, V(4.8, 2.6, 4.2), g * C(0, 4.3, -3.2), RGB(255, 196, 50))
+	light(blob(digby, V(1.2, 1.2, 0.8), g * C(0, 4.6, -5.2), RGB(255, 250, 210), M.Neon), RGB(255, 240, 190), 16, 0.8)
+	part(digby, V(0.8, 2.8, 0.8), g * C(0, 2.6, -5.6) * A(-0.7, 0, 0), RGB(30, 40, 66))
+	for _, s in { -1, 1 } do
+		blob(digby, V(1.3, 1.5, 0.8), g * C(s * 1.1, 2.9, -4.8), RGB(255, 255, 255))
+		blob(digby, V(0.7, 0.9, 0.5), g * C(s * 1.0, 2.9, -5.15), RGB(20, 14, 16))
+		for k = -1, 1 do part(digby, V(2.2, 0.5, 0.5), g * C(s * 3.1, 0.9, 1 + k * 2.2) * A(0, 0, -s * 0.6), RGB(30, 40, 66)) end
+	end
+	sign(digbyBase, "Digby", 5, RGB(150, 205, 255))
 
 	---------------------------------------------------------------- spawn, light
 	world.Parent = workspace

@@ -61,10 +61,10 @@ function Fields.start()
 end
 
 -- A random piece of food near `origin`, for ants to run to. Returns the node and its field.
-function Fields.pick(origin: Vector3, reach: number)
+function Fields.pick(origin: Vector3, reach: number, ants: number)
 	for _, field in fields do
 		local d = (origin - field.def.Center) * Vector3.new(1, 0, 1)
-		if d.Magnitude <= field.def.Radius + 4 and math.abs(origin.Y - field.def.Center.Y) < 15 then
+		if ants >= field.def.Ants and d.Magnitude <= field.def.Radius + 4 and math.abs(origin.Y - field.def.Center.Y) < 15 then
 			local options = {}
 			for _, node in field.nodes do
 				if node.stage > 0 and ((node.pos - origin) * Vector3.new(1, 0, 1)).Magnitude <= reach then
@@ -86,12 +86,12 @@ function Fields.eat(node): boolean
 end
 
 -- Bites up to `pieces` of the closest food, never more than `room` is worth.
--- Returns food gained, where it came from, and its colour.
-function Fields.bite(origin: Vector3, pieces: number, room: number)
+-- Returns food gained, where it came from, its colour, and the name of the field.
+function Fields.bite(origin: Vector3, pieces: number, room: number, ants: number)
 	for _, field in fields do
 		local def = field.def
 		local flat = Vector3.new(origin.X - def.Center.X, 0, origin.Z - def.Center.Z)
-		if flat.Magnitude <= def.Radius + G.Reach and math.abs(origin.Y - def.Center.Y) < 15 then
+		if ants >= def.Ants and flat.Magnitude <= def.Radius + G.Reach and math.abs(origin.Y - def.Center.Y) < 15 then
 			local near = {}
 			for _, node in field.nodes do
 				if node.stage > 0 then
@@ -111,7 +111,7 @@ function Fields.bite(origin: Vector3, pieces: number, room: number)
 				first = first or node
 			end
 			if first then
-				return math.min(gained, room), first.pos, first.part.Color
+				return math.min(gained, room), first.pos, first.part.Color, def.Name
 			end
 		end
 	end

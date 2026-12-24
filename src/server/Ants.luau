@@ -52,21 +52,76 @@ local function refresh(player, api)
 	api.refreshStats(player)
 end
 
-function Ants.setup(player, api)
-	squads[player] = {}
-	local folder = Instance.new("Folder")
-	folder.Name = "Ants"
-	folder.Parent = player
-	player:SetAttribute("EggsHatched", 0)
-	player:SetAttribute("RoyalHatched", 0)
+-- saved: list of ant names. Safe to call again to replace the whole squad.
+function Ants.setup(player, api, saved, eggs, royals)
+	for _, ant in squads[player] or {} do ant.folder:Destroy() end
+	squads[player], hatching[player] = {}, nil
+	if not player:FindFirstChild("Ants") then
+		local folder = Instance.new("Folder")
+		folder.Name = "Ants"
+		folder.Parent = player
+	end
+	player:SetAttribute("EggsHatched", eggs or 0)
+	player:SetAttribute("RoyalHatched", royals or 0)
+	for i, name in saved or {} do
+		if defs[name] and i <= Config.MaxAnts then addAnt(player, defs[name]) end
+	end
 	if Config.TestSquad and RunService:IsStudio() then
 		for _, def in Config.Ants do addAnt(player, def) end
 	end
 	refresh(player, api)
 end
 
+function Ants.list(player)
+	local ids, names = {}, {}
+	for id in squads[player] or {} do table.insert(ids, id) end
+	table.sort(ids)
+	for _, id in ids do table.insert(names, squads[player][id].def.Name) end
+	return names
+end
+
 function Ants.remove(player)
 	squads[player], hatching[player] = nil, nil
+end
+
+-- Makes room when the squad is full. Returns whether the new ant joins, and a note for the hatch card.
+local function makeRoom(player, def)
+	if count(player) < Config.MaxAnts then return true, nil end
+	local weakest
+	for id, ant in squads[player] do
+		if not weakest or rank[ant.def.Name] < rank[squads[player][weakest].def.Name] then weakest = id end
+	end
+	local old = squads[player][weakest]
+	if rank[def.Name] <= rank[old.def.Name] then return false, nil end
+	old.folder:Destroy()
+	squads[player][weakest] = nil
+	return true, `Replaced your {old.def.Name}`
+end
+
+local function reveal(player, api, def, note, join)
+	hatching[player] = true
+	api.hatched:FireClient(player, def.Name, note)
+	local squad = squads[player]
+	task.delay(Config.HatchTime, function()
+		if not squad or squads[player] ~= squad then return end -- left, or started over
+		hatching[player] = nil
+		if join then addAnt(player, def) end
+		refresh(player, api)
+	end)
+	refresh(player, api)
+end
+
+-- A gift: "Royal" rolls the royal egg, anything else is that exact ant
+function Ants.give(player, kind, api)
+	while hatching[player] do task.wait(0.1) end -- let the current egg finish first
+	if not squads[player] then return end
+	local def = if kind == "Royal" then roll(Config.RoyalEgg, 100) else defs[kind]
+	local join, note = makeRoom(player, def)
+	if not join then
+		note = "Squad is full of better ants. 100 gems instead"
+		player:SetAttribute("Gems", player:GetAttribute("Gems") + 100)
+	end
+	reveal(player, api, def, note, join)
 end
 
 local function hatch(player, api, royal)
@@ -77,40 +132,22 @@ local function hatch(player, api, royal)
 		api.notice:FireClient(player, `Need {cost - have} more {currency:lower()} for {royal and "a royal" or "an"} egg`)
 		return
 	end
-	hatching[player] = true
 	player:SetAttribute(currency, have - cost)
 	player:SetAttribute(counter, player:GetAttribute(counter) + 1)
 
 	local def = if royal then roll(Config.RoyalEgg, 100) else roll(Config.Ants, totalWeight)
-	local note, join = nil, true
-	if count(player) >= Config.MaxAnts then
-		local weakest
-		for id, ant in squads[player] do
-			if not weakest or rank[ant.def.Name] < rank[squads[player][weakest].def.Name] then weakest = id end
-		end
-		local old = squads[player][weakest]
-		if rank[def.Name] > rank[old.def.Name] then
-			old.folder:Destroy()
-			squads[player][weakest] = nil
-			note = `Replaced your {old.def.Name}`
-		else
-			local refund = math.floor(cost / 2)
-			player:SetAttribute(currency, player:GetAttribute(currency) + refund)
-			note, join = `Squad is full of better ants. {refund} {currency:lower()} back`, false
-		end
+	local join, note = makeRoom(player, def)
+	if not join then
+		local refund = math.floor(cost / 2)
+		player:SetAttribute(currency, player:GetAttribute(currency) + refund)
+		note = `Squad is full of better ants. {refund} {currency:lower()} back`
 	end
-	api.hatched:FireClient(player, def.Name, note)
-	task.delay(Config.HatchTime, function()
-		hatching[player] = nil
-		if not squads[player] then return end
-		if join then addAnt(player, def) end
-		refresh(player, api)
-	end)
-	refresh(player, api)
+	reveal(player, api, def, note, join)
+	api.quest(player, "Hatch", 1)
 end
 
 local function work(player, id, ant, root, api)
-	local node, field = Fields.pick(root.Position, Config.AntReach)
+	local node, field = Fields.pick(root.Position, Config.AntReach, player:GetAttribute("AntCount") or 0)
 	if not node then return end
 	ant.nextAt = os.clock() + ant.def.Interval * rng:NextNumber(0.9, 1.1)
 	api.antWork:FireAllClients(player.UserId, id, node.pos)
@@ -120,8 +157,9 @@ local function work(player, id, ant, root, api)
 		if room <= 0 or not Fields.eat(node) then return end
 		local gain = field.Value * ant.def.Power * (ant.def.Favorite == field.Name and 2 or 1)
 		gain = math.min(gain, room)
-		api.setCarry(player, player:GetAttribute("Carry") + gain)
+		api.setCarry(player, player:GetAttribute("Carry") + gain, field.Name)
 		api.gathered:FireClient(player, gain, node.pos, node.part.Color)
+		api.quest(player, "Gather", gain, field.Name)
 	end)
 end
 
