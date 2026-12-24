@@ -178,6 +178,15 @@ Config.Spider = {
 	Respawn = 240, Food = 400, Gems = 20, -- and a Royal Egg the first time
 }
 
+-- Roblox ids of the music and sound effects. 0 = stays silent.
+Config.Sounds = {
+	garden = 79797261479130, night = 112462422790926, anthill = 103911799384328, raid = 115322723758151, boss = 107510024828138,
+	bite = 101131014820172, full = 100935923545497, pantry = 126477546639763, honeydew = 94712328013630, aphid = 102414567350710,
+	dig = 72030330285863, gem = 121759969470267, chamber = 73074528977606, hatch = 81398737454272, fanfare = 73914485614964,
+	upgrade = 88337602667851, quest = 101727013601764, warn = 76346485530858, charge = 121840563373333, hurt = 90682758532838,
+	wake = 102886402955080, spit = 86158616747664, land = 82275313443431, victory = 112945376539621, talk = 96236871617417,
+}
+
 -- The Dig Site: a box of layered earth east of its room. Bottom = where a layer ends.
 Config.Dig = {
 	Min = Vector3.new(96, -200, -244), Max = Vector3.new(244, -24, -4),

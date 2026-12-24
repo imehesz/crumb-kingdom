@@ -30,6 +30,7 @@ local Dialog = remote("Dialog")
 local Milk, DropAphid = remote("Milk"), remote("DropAphid")
 local Hurt = remote("Hurt")
 local SpiderFx = remote("SpiderFx")
+local SetMusicOff = remote("SetMusicOff")
 local SkipTime = RunService:IsStudio() and remote("SkipTime") or nil
 local StartOver = RunService:IsStudio() and remote("StartOver") or nil
 remotes.Parent = ReplicatedStorage
@@ -88,12 +89,13 @@ local function apply(player, data)
 	Aphids.load(player, data.Honeydew, data.Herd)
 	Quests.load(player, data.Quests)
 	player:SetAttribute("SpiderWins", data.SpiderWins or 0)
+	player:SetAttribute("MusicOff", data.MusicOff == true)
 end
 
 local function collect(player)
 	if not player:GetAttribute("Loaded") then return nil end
 	local data = { Version = 1, Levels = {}, Ants = Ants.list(player), Quests = Quests.data(player), Contents = Belly.data(player), Herd = Aphids.data(player) }
-	for _, key in { "Food", "Gems", "Carry", "Honeydew", "EggsHatched", "RoyalHatched", "SpiderWins" } do data[key] = player:GetAttribute(key) end
+	for _, key in { "Food", "Gems", "Carry", "Honeydew", "EggsHatched", "RoyalHatched", "SpiderWins", "MusicOff" } do data[key] = player:GetAttribute(key) end
 	for key in Config.Upgrades do data.Levels[key] = player:GetAttribute(key .. "Level") end
 	return data
 end
@@ -189,6 +191,9 @@ Ants.start(antApi)
 task.spawn(DigSite.start, antApi)
 Quests.start(antApi)
 Save.start(collect)
+SetMusicOff.OnServerEvent:Connect(function(player, off)
+	if player:GetAttribute("Loaded") then player:SetAttribute("MusicOff", off == true) end
+end)
 if SkipTime then
 	SkipTime.OnServerEvent:Connect(function()
 		local whole = Config.Sky.DaySeconds + Config.Sky.NightSeconds

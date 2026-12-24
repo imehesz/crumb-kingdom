@@ -16,6 +16,7 @@ local Daylight = require(script.Parent:WaitForChild("Daylight"))
 local Herd = require(script.Parent:WaitForChild("Herd"))
 local BeetleView = require(script.Parent:WaitForChild("BeetleView"))
 local SpiderView = require(script.Parent:WaitForChild("SpiderView"))
+local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local W = Config.World
 
@@ -26,6 +27,7 @@ task.spawn(QuestUi.start, remotes)
 Characters.start()
 Daylight.start(RunService:IsStudio() and remotes:WaitForChild("SkipTime") or nil)
 task.spawn(BeetleView.start, remotes:WaitForChild("Hurt"))
+task.spawn(Sounds.start, remotes)
 task.spawn(SpiderView.start, remotes:WaitForChild("SpiderFx"))
 
 -- Input: one Bite action for mouse, keyboard, gamepad and touch
@@ -103,6 +105,7 @@ RunService.Heartbeat:Connect(function()
 		Hud.notice("Belly full! Take it down to the pantry")
 	else
 		remotes.Bite:FireServer()
+		Sounds.play("bite")
 	end
 end)
 
