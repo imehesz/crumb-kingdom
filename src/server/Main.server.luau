@@ -14,6 +14,7 @@ local Aphids = require(script.Parent.Aphids)
 local Beetles = require(script.Parent.Beetles)
 local Raids = require(script.Parent.Raids)
 local Spider = require(script.Parent.Spider)
+local Leaderboard = require(script.Parent.Leaderboard)
 
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
@@ -54,6 +55,12 @@ local function feed(player, field, amount)
 	return got
 end
 
+-- Food that was earned counts for the leaderboard; refunds do not
+local function earnFood(player, amount)
+	player:SetAttribute("Food", player:GetAttribute("Food") + amount)
+	player:SetAttribute("FoodTotal", player:GetAttribute("FoodTotal") + amount)
+end
+
 -- Upgrade levels plus ant bonuses -> the numbers the game uses
 local function refreshStats(player)
 	for key, def in Config.Upgrades do
@@ -73,6 +80,7 @@ local antApi -- filled in below
 -- Puts saved progress (or an empty table for a fresh start) onto the player
 local function apply(player, data)
 	for _, key in { "Food", "Gems", "Carry" } do player:SetAttribute(key, data[key] or 0) end
+	player:SetAttribute("FoodTotal", data.FoodTotal or data.Food or 0) -- saves from before the leaderboard start with what they have
 	local levels = data.Levels or {}
 	for key, def in Config.Upgrades do
 		player:SetAttribute(key .. "Level", math.clamp(levels[key] or 1, 1, #def.Levels))
@@ -95,7 +103,7 @@ end
 local function collect(player)
 	if not player:GetAttribute("Loaded") then return nil end
 	local data = { Version = 1, Levels = {}, Ants = Ants.list(player), Quests = Quests.data(player), Contents = Belly.data(player), Herd = Aphids.data(player) }
-	for _, key in { "Food", "Gems", "Carry", "Honeydew", "EggsHatched", "RoyalHatched", "SpiderWins", "MusicOff" } do data[key] = player:GetAttribute(key) end
+	for _, key in { "Food", "FoodTotal", "Gems", "Carry", "Honeydew", "EggsHatched", "RoyalHatched", "SpiderWins", "MusicOff" } do data[key] = player:GetAttribute(key) end
 	for key in Config.Upgrades do data.Levels[key] = player:GetAttribute(key .. "Level") end
 	return data
 end
@@ -105,6 +113,7 @@ local function onPlayer(player)
 	if not player.Parent then return end
 	apply(player, data or {})
 	player:SetAttribute("Loaded", true)
+	if Save.isOn(player) then Leaderboard.join(player) end
 	if not data then
 		task.delay(4, function() Notice:FireClient(player, "Heads up: progress is not being saved right now") end)
 	end
@@ -164,7 +173,7 @@ local function hookUpgrades()
 end
 
 antApi = {
-	rootOf = rootOf, setCarry = setCarry, feed = feed, carried = Belly.of, refreshStats = refreshStats,
+	earnFood = earnFood, rootOf = rootOf, setCarry = setCarry, feed = feed, carried = Belly.of, refreshStats = refreshStats,
 	dialog = Dialog, quest = Quests.event, giveAnt = function(player, kind) task.spawn(Ants.give, player, kind, antApi) end,
 	dig = Dig, dug = Dug, home = Home,
 	notice = Notice, hatched = Hatched, antWork = AntWork, gathered = Gathered,
@@ -191,6 +200,7 @@ Ants.start(antApi)
 task.spawn(DigSite.start, antApi)
 Quests.start(antApi)
 Save.start(collect)
+Leaderboard.start()
 SetMusicOff.OnServerEvent:Connect(function(player, off)
 	if player:GetAttribute("Loaded") then player:SetAttribute("MusicOff", off == true) end
 end)
@@ -210,6 +220,7 @@ Players.PlayerAdded:Connect(onPlayer)
 Players.PlayerRemoving:Connect(function(player)
 	local data = collect(player)
 	lastBite[player] = nil
+	Leaderboard.leave(player)
 	Ants.remove(player)
 	DigSite.remove(player)
 	Quests.remove(player)
@@ -234,7 +245,7 @@ while true do
 			if Vector2.new(d.X, d.Z).Magnitude <= Config.World.PantryRadius and math.abs(d.Y) < 10 then
 				local drop = math.min(carry, math.ceil(player:GetAttribute("Belly") * 0.08))
 				setCarry(player, carry - drop)
-				player:SetAttribute("Food", player:GetAttribute("Food") + drop)
+				earnFood(player, drop)
 				Quests.event(player, "Stock", drop)
 			end
 		end

@@ -525,5 +525,6 @@ return function()
 	if dof then dof.Enabled = false end
 	L.ClockTime, L.Brightness, L.OutdoorAmbient = 14.5, 3, RGB(130, 130, 120)
 	game:GetService("StarterPlayer").CharacterWalkSpeed = 24
+	require(game:GetService("ServerStorage").Dev.BuildBoards:Clone())(world)
 	return #world:GetDescendants()
 end

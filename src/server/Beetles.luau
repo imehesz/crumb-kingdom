@@ -137,7 +137,7 @@ local function defeat(b)
 	for player in b.hits do
 		if player.Parent and player:GetAttribute("Loaded") then
 			local gems = rng:NextNumber() < B.GemChance and b.def.Gems or 0
-			player:SetAttribute("Food", player:GetAttribute("Food") + b.def.Food)
+			api.earnFood(player, b.def.Food)
 			player:SetAttribute("Gems", player:GetAttribute("Gems") + gems)
 			api.gathered:FireClient(player, b.def.Food, pos + Vector3.new(0, 4, 0), Color3.fromRGB(255, 176, 40))
 			api.notice:FireClient(player, `Beetle beaten! +{b.def.Food} food` .. (gems > 0 and ` and +{gems} gems` or ""))

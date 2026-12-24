@@ -85,7 +85,7 @@ local function talk(player, giver)
 	if quest and progress(player, giver, quest) >= quest.Amount then
 		s.done, s.have, s.job = s.done + 1, 0, nil
 		paid = Config.rewardText(quest)
-		if quest.Food then player:SetAttribute("Food", player:GetAttribute("Food") + quest.Food) end
+		if quest.Food then api.earnFood(player, quest.Food) end
 		if quest.Gems then player:SetAttribute("Gems", player:GetAttribute("Gems") + quest.Gems) end
 		egg = quest.Egg
 		if egg then api.giveAnt(player, quest.Egg) end

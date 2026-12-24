@@ -201,7 +201,7 @@ local function defeat()
 	go("dead", S.Respawn)
 	for player in boss.hits do
 		if not player.Parent or not player:GetAttribute("Loaded") then continue end
-		player:SetAttribute("Food", player:GetAttribute("Food") + S.Food)
+		api.earnFood(player, S.Food)
 		player:SetAttribute("Gems", player:GetAttribute("Gems") + S.Gems)
 		api.gathered:FireClient(player, S.Food, pos + Vector3.new(0, 8, 0), Color3.fromRGB(255, 176, 40))
 		api.notice:FireClient(player, `You beat the Spider! +{S.Food} food and +{S.Gems} gems`)
