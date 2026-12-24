@@ -237,7 +237,9 @@ function Raids.start(serverApi, herdApi)
 			if night and not wasNight then
 				for _, player in Players:GetPlayers() do
 					if not player:GetAttribute("Loaded") then continue end
-					if quiet[player] or rng:NextNumber() < R.Chance then
+					if api.inBossFight(player) then
+						quiet[player] = true -- one fight at a time
+					elseif quiet[player] or rng:NextNumber() < R.Chance then
 						if Raids.begin(player) then quiet[player] = nil end
 					else
 						quiet[player] = true -- never two quiet nights in a row

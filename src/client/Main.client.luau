@@ -15,6 +15,7 @@ local Characters = require(script.Parent:WaitForChild("Characters"))
 local Daylight = require(script.Parent:WaitForChild("Daylight"))
 local Herd = require(script.Parent:WaitForChild("Herd"))
 local BeetleView = require(script.Parent:WaitForChild("BeetleView"))
+local SpiderView = require(script.Parent:WaitForChild("SpiderView"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local W = Config.World
 
@@ -25,6 +26,7 @@ task.spawn(QuestUi.start, remotes)
 Characters.start()
 Daylight.start(RunService:IsStudio() and remotes:WaitForChild("SkipTime") or nil)
 task.spawn(BeetleView.start, remotes:WaitForChild("Hurt"))
+task.spawn(SpiderView.start, remotes:WaitForChild("SpiderFx"))
 
 -- Input: one Bite action for mouse, keyboard, gamepad and touch
 local inputs = Instance.new("Folder")
@@ -97,7 +99,7 @@ RunService.Heartbeat:Connect(function()
 	chomp()
 	if Config.inDigZone(rootPart().Position) then
 		nextBite = os.clock() + Digging.bite(rootPart())
-	elseif player:GetAttribute("Carry") >= player:GetAttribute("Belly") and not BeetleView.near(rootPart(), Config.Beetles.BiteReach) then
+	elseif player:GetAttribute("Carry") >= player:GetAttribute("Belly") and not BeetleView.near(rootPart(), Config.Beetles.BiteReach) and not SpiderView.near(rootPart(), Config.Spider.BiteReach) then
 		Hud.notice("Belly full! Take it down to the pantry")
 	else
 		remotes.Bite:FireServer()
@@ -172,7 +174,10 @@ while true do
 	local carry, cap, food = player:GetAttribute("Carry") or 0, player:GetAttribute("Belly") or 1, player:GetAttribute("Food") or 0
 	local antCount = player:GetAttribute("AntCount") or 0
 	local aim
-	if player:GetAttribute("Raid") then
+	local fight = SpiderView.goal()
+	if fight then
+		Hud.goal(fight)
+	elseif player:GetAttribute("Raid") then
 		aim = under and W.Farm or W.TunnelMouth
 		Hud.goal("Ladybugs are raiding your Aphid Farm! Bite them!")
 	elseif player:GetAttribute("HoldingAphid") then

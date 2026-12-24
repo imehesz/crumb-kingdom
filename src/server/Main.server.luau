@@ -13,6 +13,7 @@ local Belly = require(script.Parent.Belly)
 local Aphids = require(script.Parent.Aphids)
 local Beetles = require(script.Parent.Beetles)
 local Raids = require(script.Parent.Raids)
+local Spider = require(script.Parent.Spider)
 
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
@@ -28,6 +29,7 @@ local Dig, Dug, Home = remote("Dig"), remote("Dug"), remote("Home")
 local Dialog = remote("Dialog")
 local Milk, DropAphid = remote("Milk"), remote("DropAphid")
 local Hurt = remote("Hurt")
+local SpiderFx = remote("SpiderFx")
 local SkipTime = RunService:IsStudio() and remote("SkipTime") or nil
 local StartOver = RunService:IsStudio() and remote("StartOver") or nil
 remotes.Parent = ReplicatedStorage
@@ -85,12 +87,13 @@ local function apply(player, data)
 	Raids.cancel(player)
 	Aphids.load(player, data.Honeydew, data.Herd)
 	Quests.load(player, data.Quests)
+	player:SetAttribute("SpiderWins", data.SpiderWins or 0)
 end
 
 local function collect(player)
 	if not player:GetAttribute("Loaded") then return nil end
 	local data = { Version = 1, Levels = {}, Ants = Ants.list(player), Quests = Quests.data(player), Contents = Belly.data(player), Herd = Aphids.data(player) }
-	for _, key in { "Food", "Gems", "Carry", "Honeydew", "EggsHatched", "RoyalHatched" } do data[key] = player:GetAttribute(key) end
+	for _, key in { "Food", "Gems", "Carry", "Honeydew", "EggsHatched", "RoyalHatched", "SpiderWins" } do data[key] = player:GetAttribute(key) end
 	for key in Config.Upgrades do data.Levels[key] = player:GetAttribute(key .. "Level") end
 	return data
 end
@@ -121,7 +124,7 @@ Bite.OnServerEvent:Connect(function(player)
 	if not root or not capacity then return end
 	lastBite[player] = now
 	local mouth = root.Position + root.CFrame.LookVector * 2
-	local foe = Beetles.near(player, mouth) or Raids.near(player, mouth)
+	local foe = Beetles.near(player, mouth) or Raids.near(player, mouth) or Spider.near(player, mouth)
 	if foe then antApi.hitFoe(player, foe, player:GetAttribute("Jaws")) return end
 	local carry = player:GetAttribute("Carry")
 	local gained, pos, color, where = Fields.bite(root.Position + root.CFrame.LookVector * 2, player:GetAttribute("Jaws"), capacity - carry, player:GetAttribute("AntCount") or 0)
@@ -163,18 +166,25 @@ antApi = {
 	dialog = Dialog, quest = Quests.event, giveAnt = function(player, kind) task.spawn(Ants.give, player, kind, antApi) end,
 	dig = Dig, dug = Dug, home = Home,
 	notice = Notice, hatched = Hatched, antWork = AntWork, gathered = Gathered,
-	isFeasting = Aphids.isFeasting, hurt = Hurt,
+	isFeasting = Aphids.isFeasting, resetWalk = Aphids.resetWalk, hurt = Hurt, spiderFx = SpiderFx,
 	foeOf = function(player, root)
 		local foe, pos = Raids.foe(player, root)
 		if foe then return foe, pos end
+		foe, pos = Spider.foe(player, root)
+		if foe then return foe, pos end
 		return Beetles.foe(player, root)
 	end,
-	hitFoe = function(player, foe, damage) (foe.raid and Raids or Beetles).hit(player, foe, damage) end,
+	inBossFight = function(player)
+		local root = rootOf(player)
+		return root ~= nil and Spider.foe(player, root) ~= nil
+	end,
+	hitFoe = function(player, foe, damage) (foe.raid and Raids or foe.spider and Spider or Beetles).hit(player, foe, damage) end,
 }
 Fields.start()
 Aphids.start(antApi, Milk, DropAphid)
 Beetles.start(antApi)
 Raids.start(antApi, Aphids)
+Spider.start(antApi)
 Ants.start(antApi)
 task.spawn(DigSite.start, antApi)
 Quests.start(antApi)
@@ -202,6 +212,7 @@ Players.PlayerRemoving:Connect(function(player)
 	Raids.remove(player)
 	Aphids.remove(player)
 	Beetles.remove(player)
+	Spider.remove(player)
 	if data then Save.release(player, data) end
 end)
 for _, player in Players:GetPlayers() do task.spawn(onPlayer, player) end

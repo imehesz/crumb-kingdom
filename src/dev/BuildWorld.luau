@@ -169,7 +169,7 @@ return function()
 	end
 	spot = nil
 	for p, s in spots do
-		for _, c in { V(0, 0, -165), V(-150, 0, -130), V(150, 0, -130), V(24, 0, 98) } do
+		for _, c in { V(0, 0, -165), V(-150, 0, -130), V(150, 0, -130), V(24, 0, 98), V(168, 0, 168) } do
 			if p.Parent and (s - c).Magnitude < (c.X == 24 and 12 or 54) then p:Destroy() end
 		end
 	end
@@ -466,6 +466,50 @@ return function()
 	feast.Base.Prompt.ActionText, feast.Base.Prompt.MaxActivationDistance = "Feed your ants (10 honeydew)", 9
 	pole(feast, 1.2, 6, fc * C(0, -2, 0), RGB(150, 104, 66), M.Wood)
 	light(blob(feast, V(5, 2.4, 5), fc * C(0, -1.4, 0), RGB(255, 190, 60), M.Neon), RGB(255, 200, 90), 14, 0.35)
+
+	---------------------------------------------------------------- the spider's lair
+	local lair = Instance.new("Model")
+	lair.Name = "SpiderLair"
+	lair.Parent = world
+	local SILK, BARK = RGB(238, 242, 255), RGB(74, 56, 46)
+	local ghost = { CanCollide = false, CanQuery = false, CastShadow = false, Transparency = 0.25 }
+	local lairAt = CFrame.lookAt(V(168, 2, 168), V(168, 2, 168) + V(-1, 0, -1)) -- front towards the garden
+	local function strand(a, b, thick)
+		part(lair, V(thick, thick, (b - a).Magnitude + thick), CFrame.lookAt((a + b) / 2, b), SILK, nil, ghost)
+	end
+	local function web(plane, spokes, rings, sag) -- plane: middle of the web, lying in its X and Y
+		local function p(i, r) local a = i / spokes * math.pi * 2 return (plane * C(math.cos(a) * r, math.sin(a) * r, 0)).Position end
+		for i = 1, spokes do
+			strand(p(i, 0), p(i, rings[#rings] + 3), 0.3)
+			for _, r in rings do
+				local mid = p(i + 0.5, r * sag) -- threads hang in towards the middle
+				strand(p(i, r), mid, 0.2)
+				strand(mid, p(i + 1, r), 0.2)
+			end
+		end
+	end
+	web(lairAt * C(0, 0.15, 0) * A(math.pi / 2, 0, 0), 14, { 8, 16, 24, 31 }, 0.93)
+	web(lairAt * C(0, 27, 38), 16, { 5, 10, 15, 20 }, 0.92)
+	local function twig(foot, top, dia) -- a bent dead branch in two pieces
+		local a, b = lairAt * foot, lairAt * top
+		local mid = (a + b) / 2 + lairAt.RightVector * (foot.X > 0 and 3 or -3)
+		for _, k in { { a - V(0, 3, 0), mid, dia }, { mid, b, dia * 0.7 } } do
+			local d = k[2] - k[1]
+			pole(lair, d.Magnitude + 1, k[3], CFrame.lookAt((k[1] + k[2]) / 2, k[2]) * A(math.pi / 2, 0, 0), BARK, M.Wood)
+		end
+	end
+	twig(V(-25, 0, 39), V(-21, 58, 38), 4)
+	twig(V(25, 0, 39), V(22, 54, 38), 4)
+	twig(V(-22, 52, 38), V(23, 49, 38), 2.4)
+	for _, k in { { -38, 4, 26 }, { 38, 2, 24 }, { -34, -20, 17 }, { 35, -18, 19 } } do twig(V(k[1], 0, k[2]), V(k[1] * 0.86, k[3], k[2] * 0.9), 2) end
+	for i, k in { { -28, 14, 5 }, { 29, 12, 6 }, { 27, 21, 4 }, { -24, 24, 7 }, { -33, -8, 4 } } do -- somebody's dinner
+		local c = lairAt * C(k[1], k[3] * 0.62, k[2]) * A(0, i * 1.3, 0.25)
+		blob(lair, V(k[3], k[3] * 1.5, k[3]), c, RGB(232, 236, 246), M.Fabric)
+		for y = -1, 1 do blob(lair, V(k[3] * 1.04, 0.35, k[3] * 1.04), c * C(0, y * k[3] * 0.3, 0) * A(0.25 * y, 0, 0.3), SILK, nil, { CanCollide = false }) end
+	end
+	local lairSign = part(lair, V(1, 1, 1), lairAt * C(0, 34, 0), RGB(0, 0, 0), nil, { Transparency = 1, CanCollide = false, CanQuery = false })
+	sign(lairSign, "The Spider's Corner", 0, RGB(255, 120, 120))
+	light(lairSign, RGB(200, 185, 255), 60, 1.3)
 
 	---------------------------------------------------------------- spawn, light
 	world.Parent = workspace

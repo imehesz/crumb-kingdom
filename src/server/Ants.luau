@@ -166,7 +166,7 @@ end
 local function fight(player, id, ant, foe, pos, api)
 	ant.nextAt = os.clock() + ant.def.Interval * rng:NextNumber(0.9, 1.1) / (api.isFeasting(player) and Config.Aphids.FeastSpeed or 1)
 	local side = rng:NextNumber(0, math.pi * 2)
-	api.antWork:FireAllClients(player.UserId, id, pos + Vector3.new(math.cos(side) * 3.5, 0.8, math.sin(side) * 3.5))
+	api.antWork:FireAllClients(player.UserId, id, pos + Vector3.new(math.cos(side), 0, math.sin(side)) * (foe.spread or 3.5) + Vector3.new(0, 0.8, 0))
 	task.delay(Config.AntTravel * 0.6, function()
 		if squads[player] and squads[player][id] then api.hitFoe(player, foe, ant.def.Fight) end
 	end)

@@ -167,6 +167,17 @@ Config.Raids = {
 	},
 }
 
+-- The spider boss in the far corner. Her health grows with everyone who is there when she wakes.
+Config.Spider = {
+	Center = Vector3.new(168, 2, 168), Radius = 32, Edge = 46, WakeRadius = 24, Front = Vector3.new(-1, 0, -1).Unit,
+	Length = 20, BiteReach = 5, WalkSpeed = 14,
+	Health = 350, HealthPerJaw = 50, HealthPerAnt = 40, AngryBelow = 0.45,
+	WebWarning = 0.95, WebRadius = 5.5, WebSeconds = 2.2, WebSpeed = 8,
+	PounceWarning = 1.1, LeapSeconds = 0.55, PounceRadius = 10, PounceDamage = 30, Dizzy = 3,
+	Patience = 25, -- seconds she waits for you to come back before she heals and sleeps
+	Respawn = 240, Food = 400, Gems = 20, -- and a Royal Egg the first time
+}
+
 -- The Dig Site: a box of layered earth east of its room. Bottom = where a layer ends.
 Config.Dig = {
 	Min = Vector3.new(96, -200, -244), Max = Vector3.new(244, -24, -4),

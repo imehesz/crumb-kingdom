@@ -167,6 +167,8 @@ local function feast(player)
 	api.notice:FireClient(player, "Honeydew feast! Your ants work twice as fast")
 end
 
+function Aphids.resetWalk(player) walk(player, held[player] and A.CarrySpeed or A.WalkSpeed) end
+
 function Aphids.isFeasting(player)
 	return (player:GetAttribute("FeastUntil") or 0) > workspace:GetServerTimeNow()
 end
