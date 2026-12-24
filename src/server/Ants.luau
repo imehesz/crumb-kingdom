@@ -168,7 +168,7 @@ local function fight(player, id, ant, foe, pos, api)
 	local side = rng:NextNumber(0, math.pi * 2)
 	api.antWork:FireAllClients(player.UserId, id, pos + Vector3.new(math.cos(side) * 3.5, 0.8, math.sin(side) * 3.5))
 	task.delay(Config.AntTravel * 0.6, function()
-		if squads[player] and squads[player][id] then api.hitBeetle(player, foe, ant.def.Fight) end
+		if squads[player] and squads[player][id] then api.hitFoe(player, foe, ant.def.Fight) end
 	end)
 end
 

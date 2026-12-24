@@ -12,6 +12,7 @@ local Save = require(script.Parent.Save)
 local Belly = require(script.Parent.Belly)
 local Aphids = require(script.Parent.Aphids)
 local Beetles = require(script.Parent.Beetles)
+local Raids = require(script.Parent.Raids)
 
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
@@ -27,6 +28,7 @@ local Dig, Dug, Home = remote("Dig"), remote("Dug"), remote("Home")
 local Dialog = remote("Dialog")
 local Milk, DropAphid = remote("Milk"), remote("DropAphid")
 local Hurt = remote("Hurt")
+local SkipTime = RunService:IsStudio() and remote("SkipTime") or nil
 local StartOver = RunService:IsStudio() and remote("StartOver") or nil
 remotes.Parent = ReplicatedStorage
 
@@ -80,6 +82,7 @@ local function apply(player, data)
 	-- saves from before bellies remembered the kind of food: call it crumbs
 	Belly.load(player, data.Contents or (carried > 0 and { [Config.Fields[1].Name] = carried } or nil))
 	setCarry(player, math.min(carried, player:GetAttribute("Belly")))
+	Raids.cancel(player)
 	Aphids.load(player, data.Honeydew, data.Herd)
 	Quests.load(player, data.Quests)
 end
@@ -117,8 +120,9 @@ Bite.OnServerEvent:Connect(function(player)
 	local capacity = player:GetAttribute("Belly")
 	if not root or not capacity then return end
 	lastBite[player] = now
-	local foe = Beetles.near(player, root.Position + root.CFrame.LookVector * 2)
-	if foe then Beetles.hit(player, foe, player:GetAttribute("Jaws")) return end
+	local mouth = root.Position + root.CFrame.LookVector * 2
+	local foe = Beetles.near(player, mouth) or Raids.near(player, mouth)
+	if foe then antApi.hitFoe(player, foe, player:GetAttribute("Jaws")) return end
 	local carry = player:GetAttribute("Carry")
 	local gained, pos, color, where = Fields.bite(root.Position + root.CFrame.LookVector * 2, player:GetAttribute("Jaws"), capacity - carry, player:GetAttribute("AntCount") or 0)
 	if gained > 0 then
@@ -159,15 +163,29 @@ antApi = {
 	dialog = Dialog, quest = Quests.event, giveAnt = function(player, kind) task.spawn(Ants.give, player, kind, antApi) end,
 	dig = Dig, dug = Dug, home = Home,
 	notice = Notice, hatched = Hatched, antWork = AntWork, gathered = Gathered,
-	isFeasting = Aphids.isFeasting, hurt = Hurt, foeOf = Beetles.foe, hitBeetle = Beetles.hit,
+	isFeasting = Aphids.isFeasting, hurt = Hurt,
+	foeOf = function(player, root)
+		local foe, pos = Raids.foe(player, root)
+		if foe then return foe, pos end
+		return Beetles.foe(player, root)
+	end,
+	hitFoe = function(player, foe, damage) (foe.raid and Raids or Beetles).hit(player, foe, damage) end,
 }
 Fields.start()
 Aphids.start(antApi, Milk, DropAphid)
 Beetles.start(antApi)
+Raids.start(antApi, Aphids)
 Ants.start(antApi)
 task.spawn(DigSite.start, antApi)
 Quests.start(antApi)
 Save.start(collect)
+if SkipTime then
+	SkipTime.OnServerEvent:Connect(function()
+		local whole = Config.Sky.DaySeconds + Config.Sky.NightSeconds
+		local t, dusk = Config.skyNow() % whole, Config.Sky.DaySeconds * 0.97
+		workspace:SetAttribute("SkySkip", (workspace:GetAttribute("SkySkip") or 0) + (t < dusk and dusk - t or whole - t))
+	end)
+end
 if StartOver then
 	StartOver.OnServerEvent:Connect(function(player)
 		if player:GetAttribute("Loaded") then apply(player, {}) end
@@ -181,6 +199,7 @@ Players.PlayerRemoving:Connect(function(player)
 	DigSite.remove(player)
 	Quests.remove(player)
 	Belly.remove(player)
+	Raids.remove(player)
 	Aphids.remove(player)
 	Beetles.remove(player)
 	if data then Save.release(player, data) end

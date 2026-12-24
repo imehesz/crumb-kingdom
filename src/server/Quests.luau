@@ -96,6 +96,10 @@ local function talk(player, giver)
 	if ate and not paid then
 		if ate > 0 then line = who.More elseif player:GetAttribute("Carry") >= player:GetAttribute("Belly") then line = who.Wrong end
 	end
+	if giver == "Dot" and player:GetAttribute("RaidSeen") then
+		player:SetAttribute("RaidSeen", nil)
+		line = Q.Givers.Dot.Alibi[rng:NextInteger(1, #Q.Givers.Dot.Alibi)]
+	end
 	api.dialog:FireClient(player, {
 		giver = giver, line = line, paid = paid, egg = egg,
 		goal = quest and Config.questText(quest), reward = quest and Config.rewardText(quest),

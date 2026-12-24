@@ -15,6 +15,21 @@ Config.World = {
 
 -- One full day in the garden, in seconds.
 Config.Sky = { DaySeconds = 360, NightSeconds = 120 }
+-- The hour on the clock: day runs 6 to 18, night 18 to 6. The sun hurries when it is low, because the fence shades the garden then.
+function Config.skyHour(seconds: number): number
+	local day, night = Config.Sky.DaySeconds, Config.Sky.NightSeconds
+	local t = seconds % (day + night)
+	local x = 2 * t / day - 1
+	return t < day and 12 + 6 * x * math.abs(x) or (18 + 12 * (t - day) / night) % 24
+end
+-- SkySkip is only ever set in Studio, by the N key
+function Config.skyNow(): number
+	return workspace:GetServerTimeNow() + (workspace:GetAttribute("SkySkip") or 0)
+end
+function Config.isNight(): boolean
+	local hour = Config.skyHour(Config.skyNow())
+	return hour > 19 or hour < 5
+end
 
 Config.Fields = {
 	{
@@ -140,6 +155,18 @@ Config.Beetles = {
 	},
 }
 
+-- Night raids on the Aphid Farm. Raiders get tougher with your jaws and your squad.
+Config.Raids = {
+	Chance = 0.65, Head = 5, -- seconds before the first one sets off
+	WalkSpeed = 11, CarrySpeed = 9, GrabSeconds = 2.5, Patience = 90, Length = 6,
+	Health = 18, HealthPerJaw = 5, HealthPerAnt = 6,
+	Honeydew = 5, SafeGems = 6,
+	Path = { -- through the middle of the tunnels
+		Vector3.new(0, 8, 58), Vector3.new(0, 6, 44), Vector3.new(0, -2, 20), Vector3.new(0, -47, -95),
+		Vector3.new(-14, -48, -112), Vector3.new(-34, -48, -118), Vector3.new(-46, -48, -98), Vector3.new(-51, -48, -86),
+	},
+}
+
 -- The Dig Site: a box of layered earth east of its room. Bottom = where a layer ends.
 Config.Dig = {
 	Min = Vector3.new(96, -200, -244), Max = Vector3.new(244, -24, -4),
@@ -184,6 +211,11 @@ Config.Quests = {
 		Dot = { Name = "Dot the Ladybug", Color = rgb(255, 110, 100), Marker = 10,
 			More = "Nom nom nom! Still a little hungry, though.",
 			Wrong = "Smells nice, but that's not what I'm craving! Empty your belly at the pantry first.",
+			Alibi = { -- the day after a raid
+				"Ladybugs? Last night? Never seen them in my life. I was asleep. Ask anyone. Actually, don't ask anyone.",
+				"An eye patch, you say? No, that's not my cousin. I don't have a cousin. He's doing fine, by the way.",
+				"Your aphids are so round and juicy. I mean cute! I only look at them. From very close.",
+			},
 			Lines = {
 			"Oh, hello! I counted my spots and now I'm hungry. Could you help?", "Rumour says you have the best jaws in the garden. Show me!",
 			"I'm throwing a party. Nobody told me parties need snacks!", "One more tiny favour? Well... tiny for a ladybug.",

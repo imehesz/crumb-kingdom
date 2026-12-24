@@ -23,7 +23,7 @@ AntSquad.start(remotes:WaitForChild("AntWork"))
 task.spawn(AntUi.start, remotes:WaitForChild("Hatched"))
 task.spawn(QuestUi.start, remotes)
 Characters.start()
-Daylight.start()
+Daylight.start(RunService:IsStudio() and remotes:WaitForChild("SkipTime") or nil)
 task.spawn(BeetleView.start, remotes:WaitForChild("Hurt"))
 
 -- Input: one Bite action for mouse, keyboard, gamepad and touch
@@ -172,7 +172,10 @@ while true do
 	local carry, cap, food = player:GetAttribute("Carry") or 0, player:GetAttribute("Belly") or 1, player:GetAttribute("Food") or 0
 	local antCount = player:GetAttribute("AntCount") or 0
 	local aim
-	if player:GetAttribute("HoldingAphid") then
+	if player:GetAttribute("Raid") then
+		aim = under and W.Farm or W.TunnelMouth
+		Hud.goal("Ladybugs are raiding your Aphid Farm! Bite them!")
+	elseif player:GetAttribute("HoldingAphid") then
 		aim = under and W.Farm or W.TunnelMouth
 		Hud.goal(under and "Bring the aphid to the Aphid Farm" or "Carry the aphid down into the anthill")
 	elseif digGoal then

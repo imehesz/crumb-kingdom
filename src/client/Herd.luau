@@ -54,6 +54,7 @@ function Herd.start(remotes)
 		for slot = 1, A.HerdSize do
 			local data = herd[slot]
 			if mine[slot] and (not data or data.Kind ~= mine[slot].data.Kind) then remove(slot) end
+			if data and data.Stolen then remove(slot) data = nil end
 			if data and mine[slot] then mine[slot].data = data end
 			if data and not mine[slot] then add(slot, data, farm:WaitForChild("Stall" .. slot), milk) end
 		end

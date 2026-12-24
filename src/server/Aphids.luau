@@ -143,7 +143,7 @@ end
 
 local function milk(player, slot)
 	local a = type(slot) == "number" and herds[player] and herds[player][slot]
-	local root = a and atFarm(player)
+	local root = a and not a.Stolen and atFarm(player)
 	if not root then return end
 	local now = os.time()
 	local drops = Config.aphidDrops(a, now)
@@ -185,6 +185,25 @@ function Aphids.load(player, honeydew, saved)
 end
 
 function Aphids.data(player) return herds[player] end
+
+-- For raids: which aphid to go for, and whether a raider is running off with it
+function Aphids.pickPrey(player)
+	local options = {}
+	for slot, a in herds[player] or {} do if not a.Stolen then table.insert(options, slot) end end
+	if #options == 0 then return nil end
+	local slot = options[math.random(#options)]
+	return herds[player][slot], slot
+end
+function Aphids.setStolen(player, a, stolen)
+	if not herds[player] or not table.find(herds[player], a) then return false end
+	a.Stolen = stolen or nil
+	mirror(player)
+	return true
+end
+function Aphids.lose(player, a)
+	local slot = herds[player] and table.find(herds[player], a)
+	if slot then table.remove(herds[player], slot) mirror(player) end
+end
 
 function Aphids.remove(player)
 	Aphids.drop(player)

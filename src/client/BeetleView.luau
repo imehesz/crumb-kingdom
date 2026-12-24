@@ -1,7 +1,8 @@
--- Draws the beetles: walking, the warning shake, the charge, seeing stars, and the health bar.
+-- Draws the beetles and the night raiders: walking, the warning shake, the charge, seeing stars, and the health bar.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local player = game:GetService("Players").LocalPlayer
 
@@ -10,7 +11,7 @@ local views = {} -- [tag] = view
 local holder
 
 local function build(tag)
-	local template = ReplicatedStorage:WaitForChild("Characters"):WaitForChild("Beetle")
+	local template = ReplicatedStorage:WaitForChild("Characters"):WaitForChild(tag:GetAttribute("Model") or "Beetle")
 	local body = template:Clone()
 	body.Name, body.Anchored, body.CanCollide, body.CanTouch, body.CanQuery = tag.Name, true, false, false, false
 	local size = template.Size * (tag:GetAttribute("Length") / template.Size.X) -- the model looks along its X axis
@@ -33,6 +34,20 @@ local function build(tag)
 		bb.Enabled = health < max and health > 0
 		TweenService:Create(fill, TweenInfo.new(0.15), { Size = UDim2.fromScale(math.max(health / max, 0.02), 1) }):Play()
 	end)
+	tag:GetAttributeChangedSignal("Loot"):Connect(function() -- the stolen aphid rides on his back
+		if view.loot then view.loot:Destroy() view.loot = nil end
+		local def = Config.Aphids.Kinds[tag:GetAttribute("Loot")]
+		if not def then return end
+		local loot = ReplicatedStorage.Characters[def.Model]:Clone()
+		loot.Size *= def.Length * 0.6 / loot.Size.Z
+		loot.Anchored, loot.CanCollide, loot.CanTouch, loot.CanQuery = true, false, false, false
+		loot.Parent = body
+		view.loot = loot
+	end)
+	tag.Destroying:Connect(function()
+		views[tag] = nil
+		body:Destroy()
+	end)
 	body.Parent = holder
 	views[tag] = view
 end
@@ -46,7 +61,7 @@ local function draw(view, dt)
 		view.body.Transparency, view.pos, view.mark.Text = 1, nil, ""
 		return
 	end
-	view.body.Transparency = state == "dead" and math.clamp((clock - start - 1) / 0.6, 0, 1) or 0
+	view.body.Transparency = state == "dead" and math.clamp((clock - start - 1) / 0.6, 0, 1) or state == "gone" and math.clamp((clock - start) / 0.5, 0, 1) or 0
 	view.pos = view.pos and (goal - view.pos).Magnitude < 20 and view.pos:Lerp(goal, 1 - math.exp(-dt * 25)) or goal
 	local want = math.atan2(-face.X, -face.Z)
 	local diff = (want - view.yaw + math.pi) % (2 * math.pi) - math.pi
@@ -57,6 +72,10 @@ local function draw(view, dt)
 		view.step += dt * (state == "charge" and 30 or 11)
 		roll, lift = math.sin(view.step) * 0.07, math.abs(math.sin(view.step)) * 0.35
 		tilt = state == "charge" and -0.22 or 0
+	elseif state == "grab" then -- stuffs his sack
+		tilt, roll = -0.15 + math.sin(now * 14) * 0.12, math.sin(now * 9) * 0.1
+	elseif state == "hit" then
+		roll, tilt = math.sin(now * 30) * 0.25, 0.2
 	elseif state == "warn" then -- leans back and scrapes the ground
 		tilt, slide = 0.2, math.sin(now * 45) * 0.18
 	elseif state == "dizzy" then
@@ -72,6 +91,10 @@ local function draw(view, dt)
 	view.body.Size = size
 	view.body.Color = squash > 0 and Color3.fromRGB(255, 170, 150) or Color3.new(1, 1, 1)
 	view.body.CFrame = CFrame.new(view.pos + Vector3.new(0, size.Y / 2 + lift, 0)) * CFrame.Angles(0, view.yaw, 0) * CFrame.new(slide, 0, 0) * CFrame.Angles(tilt, 0, roll) * CFrame.Angles(0, -math.pi / 2, 0)
+	if view.loot then
+		view.loot.Transparency = view.body.Transparency
+		view.loot.CFrame = CFrame.new(view.pos + Vector3.new(0, size.Y + lift + view.loot.Size.Y * 0.35, 0)) * CFrame.Angles(0, view.yaw + math.pi / 2 + math.sin(now * 6) * 0.2, math.sin(now * 17) * 0.15)
+	end
 end
 
 -- Is there a beetle to bite right here?
