@@ -149,7 +149,7 @@ end
 local function work(player, id, ant, root, api)
 	local node, field = Fields.pick(root.Position, Config.AntReach, player:GetAttribute("AntCount") or 0)
 	if not node then return end
-	ant.nextAt = os.clock() + ant.def.Interval * rng:NextNumber(0.9, 1.1)
+	ant.nextAt = os.clock() + ant.def.Interval * rng:NextNumber(0.9, 1.1) / (api.isFeasting(player) and Config.Aphids.FeastSpeed or 1)
 	api.antWork:FireAllClients(player.UserId, id, node.pos)
 	task.delay(Config.AntTravel, function()
 		if not squads[player] or not squads[player][id] then return end

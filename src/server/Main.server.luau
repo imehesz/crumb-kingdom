@@ -10,6 +10,7 @@ local DigSite = require(script.Parent.DigSite)
 local Quests = require(script.Parent.Quests)
 local Save = require(script.Parent.Save)
 local Belly = require(script.Parent.Belly)
+local Aphids = require(script.Parent.Aphids)
 
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
@@ -23,6 +24,7 @@ local Bite, Gathered, Notice = remote("Bite"), remote("Gathered"), remote("Notic
 local Hatched, AntWork = remote("Hatched"), remote("AntWork")
 local Dig, Dug, Home = remote("Dig"), remote("Dug"), remote("Home")
 local Dialog = remote("Dialog")
+local Milk, DropAphid = remote("Milk"), remote("DropAphid")
 local StartOver = RunService:IsStudio() and remote("StartOver") or nil
 remotes.Parent = ReplicatedStorage
 
@@ -76,13 +78,14 @@ local function apply(player, data)
 	-- saves from before bellies remembered the kind of food: call it crumbs
 	Belly.load(player, data.Contents or (carried > 0 and { [Config.Fields[1].Name] = carried } or nil))
 	setCarry(player, math.min(carried, player:GetAttribute("Belly")))
+	Aphids.load(player, data.Honeydew, data.Herd)
 	Quests.load(player, data.Quests)
 end
 
 local function collect(player)
 	if not player:GetAttribute("Loaded") then return nil end
-	local data = { Version = 1, Levels = {}, Ants = Ants.list(player), Quests = Quests.data(player), Contents = Belly.data(player) }
-	for _, key in { "Food", "Gems", "Carry", "EggsHatched", "RoyalHatched" } do data[key] = player:GetAttribute(key) end
+	local data = { Version = 1, Levels = {}, Ants = Ants.list(player), Quests = Quests.data(player), Contents = Belly.data(player), Herd = Aphids.data(player) }
+	for _, key in { "Food", "Gems", "Carry", "Honeydew", "EggsHatched", "RoyalHatched" } do data[key] = player:GetAttribute(key) end
 	for key in Config.Upgrades do data.Levels[key] = player:GetAttribute(key .. "Level") end
 	return data
 end
@@ -152,8 +155,10 @@ antApi = {
 	dialog = Dialog, quest = Quests.event, giveAnt = function(player, kind) task.spawn(Ants.give, player, kind, antApi) end,
 	dig = Dig, dug = Dug, home = Home,
 	notice = Notice, hatched = Hatched, antWork = AntWork, gathered = Gathered,
+	isFeasting = Aphids.isFeasting,
 }
 Fields.start()
+Aphids.start(antApi, Milk, DropAphid)
 Ants.start(antApi)
 task.spawn(DigSite.start, antApi)
 Quests.start(antApi)
@@ -171,6 +176,7 @@ Players.PlayerRemoving:Connect(function(player)
 	DigSite.remove(player)
 	Quests.remove(player)
 	Belly.remove(player)
+	Aphids.remove(player)
 	if data then Save.release(player, data) end
 end)
 for _, player in Players:GetPlayers() do task.spawn(onPlayer, player) end

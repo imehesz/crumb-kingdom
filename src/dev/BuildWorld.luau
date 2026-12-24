@@ -90,6 +90,10 @@ return function()
 	end
 	tunnel({ V(-40, -48, -125), V(-95, -48, -125) }, 8)
 	tunnel({ V(40, -48, -125), V(95, -48, -125) }, 8)
+	T:FillBall(V(-58, -44, -70), 24, M.Air) -- Aphid Farm
+	tunnel({ V(-34, -48, -118), V(-46, -48, -98), V(-58, -48, -78) }, 8)
+	T:FillBlock(C(-58, -64, -70), V(60, 16, 60), M.Ground)
+	T:FillCylinder(C(-58, -57, -70), 2, 19, M.LeafyGrass)
 	T:FillBlock(C(0, -64, -132), V(260, 16, 110), M.Ground) -- flat colony floor at y = -56
 	T.Decoration = false
 	task.wait()
@@ -165,7 +169,7 @@ return function()
 	end
 	spot = nil
 	for p, s in spots do
-		for _, c in { V(0, 0, -165), V(-150, 0, -130), V(24, 0, 98) } do
+		for _, c in { V(0, 0, -165), V(-150, 0, -130), V(150, 0, -130), V(24, 0, 98) } do
 			if p.Parent and (s - c).Magnitude < (c.X == 24 and 12 or 54) then p:Destroy() end
 		end
 	end
@@ -240,36 +244,24 @@ return function()
 		pole(colony, 14, rng:NextNumber(0.6, 1.6), C(x, -20, z) * A(rng:NextNumber(-0.3, 0.3), 0, rng:NextNumber(-0.3, 0.3)), RGB(120, 84, 58), M.Wood, { CanCollide = false })
 	end
 
+	-- the leaf is a 3D body like the characters; an unseen disc underneath is what you stand on
 	local pad = pole(colony, 1, 18, C(0, -53.9, -112), RGB(110, 200, 80))
 	pad.Name = "PantryPad"
-	light(pad, RGB(150, 255, 120), 18, 1)
+	light(part(colony, V(1, 1, 1), C(0, -42, -112), RGB(0, 0, 0), nil, { Name = "PantryLight", Transparency = 1, CanCollide = false, CanQuery = false }), RGB(210, 255, 190), 26, 1)
+	local bodies = game:GetService("ReplicatedStorage"):FindFirstChild("Characters")
+	local leafTemplate = bodies and bodies:FindFirstChild("Leaf")
+	if leafTemplate then
+		local leaf = leafTemplate:Clone()
+		leaf.Size = leafTemplate.Size * (21 / leafTemplate.Size.X) * V(1, 0.65, 1)
+		leaf.Anchored, leaf.CanCollide, leaf.CanTouch, leaf.CanQuery = true, false, false, false
+		leaf.CFrame = C(0, -54 + leaf.Size.Y / 2, -112) * A(0, math.rad(100), 0) -- tip clear of the tunnel wall
+		leaf.Parent = colony
+		pad.Transparency = 1
+	end
 	sign(pad, "Pantry", 9, RGB(180, 255, 140))
 
 	-- the Queen
-	local queen = Instance.new("Model")
-	queen.Name = "Queen"
-	queen.Parent = colony
-	local q, shell = C(0, -49, -156) * A(0, math.pi, 0), RGB(128, 48, 36)
-	pole(colony, 3, 34, C(0, -53, -158), RGB(120, 84, 58), M.Slate)
-	blob(queen, V(13, 12, 20), q * C(0, 5, 13), RGB(190, 96, 50))
-	blob(queen, V(8, 8, 9), q * C(0, 6, 0), shell)
-	blob(queen, V(9, 8, 8), q * C(0, 9, -7), shell)
-	for _, s in { -1, 1 } do
-		blob(queen, V(2.4, 3, 1.6), q * C(s * 2.6, 10, -10), RGB(20, 14, 16))
-		blob(queen, V(0.8, 0.8, 0.6), q * C(s * 2.3, 10.8, -10.8), RGB(255, 255, 255))
-		part(queen, V(0.5, 6, 0.5), q * C(s * 2.5, 15, -8) * A(-0.4, 0, -s * 0.4), shell)
-		part(queen, V(0.8, 0.9, 3), q * C(s * 1.4, 6.5, -11) * A(0, s * 0.4, 0), RGB(70, 28, 22))
-		for k = -1, 1 do
-			part(queen, V(9, 0.9, 0.9), q * C(s * 6.5, 3.5, k * 3) * A(0, k * s * 0.35, -s * 0.6), shell)
-		end
-	end
-	local gold = RGB(255, 200, 60)
-	pole(queen, 1.5, 5, q * C(0, 13.2, -6.5), gold, M.Metal)
-	for k = 1, 5 do
-		local a = k * math.pi * 2 / 5
-		part(queen, V(1, 2, 1), q * C(math.cos(a) * 2, 14.6, -6.5 + math.sin(a) * 2), gold, M.Metal)
-	end
-	sign(queen:FindFirstChildOfClass("Part"), "The Queen", 15, gold)
+	pole(colony, 3, 34, C(0, -53, -158), RGB(120, 84, 58), M.Slate) -- her throne; she is placed with the characters
 
 	local function station(key, title, pos, color)
 		local m = Instance.new("Model")
@@ -333,35 +325,147 @@ return function()
 		prompt.Parent = base
 		return m, base
 	end
-	talker("Queen", "The Queen", V(0, -50, -143), 18)
+	-- 3D bodies live in ReplicatedStorage.Characters (in the place, not in git). home: spot on the floor, front = -Z
+	local function character(model, giver, home, height)
+		local template = bodies and bodies:FindFirstChild(giver)
+		if not template then warn("No 3D body for", giver) return nil end
+		local body = template:Clone()
+		body.Name, body.Size = "Body", template.Size * (height / template.Size.Y)
+		body.Anchored, body.CanCollide, body.CanTouch, body.CanQuery = true, false, false, false
+		local turn = template:GetAttribute("Turn") or 0
+		body.CFrame = home * C(0, height / 2, 0) * A(0, turn, 0)
+		body:SetAttribute("Turn", turn)
+		body:SetAttribute("Home", home)
+		body:SetAttribute("FullSize", body.Size)
+		body.Parent = model
+		-- the body moves a little, so an unseen block does the blocking
+		part(model, V(height * 0.8, height, height * 0.95), home * C(0, height / 2, 0), RGB(0, 0, 0), nil, { Name = "Solid", Transparency = 1, CanQuery = false })
+		return body
+	end
+	local queen = talker("Queen", "The Queen", V(0, -50, -143), 18)
+	character(queen, "Queen", CFrame.lookAt(V(0, -51.5, -157), V(0, -51.5, -100)), 22)
+	sign(queen:FindFirstChild("Solid") or queen.Base, "The Queen", 13.5, RGB(255, 200, 60))
+	local royalLamp = part(queen, V(1, 1, 1), CFrame.lookAt(V(0, -26, -128), V(0, -41, -157)), RGB(0, 0, 0), nil, { Name = "RoyalLight", Transparency = 1, CanCollide = false, CanQuery = false })
+	local royal = Instance.new("SpotLight")
+	royal.Face, royal.Angle, royal.Range, royal.Brightness, royal.Color = Enum.NormalId.Front, 50, 55, 4, RGB(255, 226, 180)
+	royal.Parent = royalLamp
 	local dot, dotBase = talker("Dot", "Dot the Ladybug", V(24, 5, 98), 14)
-	local d = CFrame.lookAt(V(24, 2, 98), V(0, 2, 84))
-	blob(dot, V(8, 6.4, 9), d * C(0, 3.2, 1), RGB(222, 48, 44))
-	blob(dot, V(4.6, 4.4, 4), d * C(0, 3, -4), RGB(34, 26, 30))
-	part(dot, V(0.25, 0.4, 7.5), d * C(0, 6.25, 1.2), RGB(34, 26, 30))
-	for _, s in { -1, 1 } do
-		blob(dot, V(1.7, 2, 0.9), d * C(s * 1.1, 3.6, -5.6), RGB(255, 255, 255))
-		blob(dot, V(0.9, 1.2, 0.6), d * C(s * 1.0, 3.6, -6), RGB(20, 14, 16))
-		part(dot, V(0.25, 2.6, 0.25), d * C(s * 0.9, 6, -4.6) * A(-0.35, 0, -s * 0.35), RGB(34, 26, 30))
-		for _, k in { { 1.7, 5.6, -0.6 }, { 2.7, 4.7, 1.8 }, { 1.3, 5.7, 3 } } do
-			blob(dot, V(1.7, 1, 1.7), d * C(s * k[1], k[2], k[3]) * A(0, 0, -s * k[1] * 0.3), RGB(34, 26, 30))
-		end
-		for k = -1, 1 do part(dot, V(2.4, 0.5, 0.5), d * C(s * 3.8, 0.9, 1 + k * 2.4) * A(0, 0, -s * 0.6), RGB(34, 26, 30)) end
-	end
-	sign(dotBase, "Dot", 5.5, RGB(255, 170, 160))
+	character(dot, "Dot", CFrame.lookAt(V(24, 2, 98), V(0, 2, 84)), 8.5)
+	sign(dotBase, "Dot", 7.5, RGB(255, 170, 160))
 	local digby, digbyBase = talker("Digby", "Digby the Beetle", V(99, -51, -139), 13)
-	local g = CFrame.lookAt(V(99, -54, -139), V(90, -54, -124))
-	blob(digby, V(6.4, 5, 8), g * C(0, 2.7, 1), RGB(46, 84, 150))
-	blob(digby, V(4.2, 3.8, 3.4), g * C(0, 2.6, -3.4), RGB(34, 54, 96))
-	blob(digby, V(4.8, 2.6, 4.2), g * C(0, 4.3, -3.2), RGB(255, 196, 50))
-	light(blob(digby, V(1.2, 1.2, 0.8), g * C(0, 4.6, -5.2), RGB(255, 250, 210), M.Neon), RGB(255, 240, 190), 16, 0.8)
-	part(digby, V(0.8, 2.8, 0.8), g * C(0, 2.6, -5.6) * A(-0.7, 0, 0), RGB(30, 40, 66))
-	for _, s in { -1, 1 } do
-		blob(digby, V(1.3, 1.5, 0.8), g * C(s * 1.1, 2.9, -4.8), RGB(255, 255, 255))
-		blob(digby, V(0.7, 0.9, 0.5), g * C(s * 1.0, 2.9, -5.15), RGB(20, 14, 16))
-		for k = -1, 1 do part(digby, V(2.2, 0.5, 0.5), g * C(s * 3.1, 0.9, 1 + k * 2.2) * A(0, 0, -s * 0.6), RGB(30, 40, 66)) end
+	local digbyBody = character(digby, "Digby", CFrame.lookAt(V(99, -54, -139), V(90, -54, -124)), 7.5)
+	if digbyBody then
+		local size = digbyBody:GetAttribute("FullSize")
+		local offset = C(0, size.X * 0.245, -size.X * 0.345) -- the lamp on his helmet
+		local lamp = blob(digby, V(1.1, 1.1, 0.3), digbyBody:GetAttribute("Home") * C(0, size.Y / 2, 0) * offset, RGB(255, 246, 205), M.Neon, { Name = "Lamp", CanCollide = false, CanQuery = false })
+		lamp:SetAttribute("Offset", offset)
+		light(lamp, RGB(255, 240, 190), 18, 1)
+		local beam = Instance.new("SpotLight")
+		beam.Face, beam.Angle, beam.Range, beam.Brightness, beam.Color = Enum.NormalId.Front, 60, 32, 1.2, RGB(255, 240, 190)
+		beam.Parent = lamp
+		lamp.Parent = digbyBody
 	end
-	sign(digbyBase, "Digby", 5, RGB(150, 205, 255))
+	sign(digbyBase, "Digby", 7, RGB(150, 205, 255))
+
+	---------------------------------------------------------------- the aphid tree
+	-- The mesh has no collision; hidden ramps follow its spiral stairs, measured from the model in tree heights.
+	local tree = Instance.new("Model")
+	tree.Name = "AphidTree"
+	tree.Parent = world
+	local H = 110
+	local treeAt = C(150, 1.2, -130) * A(0, math.rad(-139), 0)
+	local treeTemplate = bodies and bodies:FindFirstChild("Tree")
+	if treeTemplate then
+		local body = treeTemplate:Clone()
+		body.Name, body.Size = "Body", treeTemplate.Size * (H / treeTemplate.Size.Y)
+		body.Anchored, body.CanCollide, body.CanTouch, body.CanQuery = true, false, false, false
+		body.CastShadow = false -- its own shade made it almost black
+		body.CFrame = treeAt * C(0, H / 2, 0) * A(0, math.pi, 0) -- the importer turned it round
+		body.Parent = tree
+	end
+	local hidden = { Transparency = 1, Name = "Solid" }
+	-- { angle walked round the trunk, height, inner radius, outer radius }
+	local STAIRS = {
+		{ -12, 0.01, 0.13, 0.2 }, { 15, 0.05, 0.13, 0.2 }, { 45, 0.085, 0.125, 0.195 }, { 60, 0.105, 0.12, 0.195 }, { 90, 0.13, 0.115, 0.19 }, { 120, 0.155, 0.11, 0.185 },
+		{ 150, 0.18, 0.1, 0.175 }, { 180, 0.208, 0.095, 0.175 }, { 210, 0.232, 0.09, 0.17 }, { 240, 0.258, 0.09, 0.165 },
+		{ 270, 0.28, 0.09, 0.165 }, { 300, 0.302, 0.09, 0.17 }, { 330, 0.322, 0.09, 0.19 }, { 360, 0.342, 0.095, 0.185 },
+		{ 390, 0.363, 0.1, 0.185 }, { 420, 0.39, 0.1, 0.175 }, { 450, 0.415, 0.085, 0.17 }, { 480, 0.445, 0.08, 0.17 },
+		{ 510, 0.47, 0.08, 0.17 }, { 540, 0.492, 0.08, 0.155 }, { 570, 0.508, 0.07, 0.155 }, { 600, 0.525, 0.07, 0.155 },
+		{ 630, 0.548, 0.08, 0.15 }, { 660, 0.565, 0.075, 0.155 }, { 690, 0.582, 0.07, 0.18 }, { 720, 0.602, 0.07, 0.16 },
+		{ 750, 0.62, 0.06, 0.15 }, { 780, 0.642, 0.05, 0.125 }, { 810, 0.66, 0.06, 0.115 }, { 840, 0.68, 0.06, 0.16 },
+		{ 870, 0.685, 0.06, 0.12 }, { 900, 0.7, 0.05, 0.15 }, { 930, 0.712, 0.05, 0.15 }, { 960, 0.722, 0.06, 0.15 },
+	}
+	local function onStairs(i)
+		local k = STAIRS[i]
+		local a, mid = math.rad(-k[1]), (k[3] + k[4]) / 2
+		return V(math.cos(a) * mid * H, k[2] * H, math.sin(a) * mid * H), (k[4] - k[3]) * H, a
+	end
+	for i = 1, #STAIRS - 1 do
+		local p, w1, a1 = onStairs(i)
+		local q, w2, a2 = onStairs(i + 1)
+		local out = V(math.cos((a1 + a2) / 2), 0, math.sin((a1 + a2) / 2))
+		local along = (q - p).Unit
+		local up = out:Cross(along)
+		if up.Y < 0 then up = -up end
+		part(tree, V(math.max(w1, w2) + 0.5, 1.4, (q - p).Magnitude + 4.5), treeAt * CFrame.lookAlong((p + q) / 2 - up * 0.7, along, up), RGB(255, 80, 200), nil, hidden)
+	end
+	for _, k in { { 0, 0.13, 0.2 }, { 0.12, 0.3, 0.17 }, { 0.29, 0.5, 0.14 }, { 0.49, 0.8, 0.095 } } do -- trunk: from, to, width
+		pole(tree, (k[2] - k[1]) * H, k[3] * H, treeAt * C(0, (k[1] + k[2]) / 2 * H, 0), RGB(80, 160, 255), nil, hidden)
+	end
+	local CLUMPS = { { 0.184, 0.43, 0.258, 0.105 }, { 0.15, 0.681, 0.229, 0.1 }, { -0.03, 0.775, -0.259, 0.09 }, { 0.026, 0.45, -0.281, 0.09 }, { -0.169, 0.579, -0.189, 0.085 }, { -0.045, 0.842, 0.243, 0.075 } }
+	for _, k in CLUMPS do -- leaves you can stand on: x, top, z, radius
+		pole(tree, 3, k[4] * 1.7 * H, treeAt * C(k[1] * H, k[2] * H - 2.6, k[3] * H), RGB(120, 255, 90), nil, hidden)
+	end
+	-- a bridge along the branch to the clump that is level with the stairs
+	local from, to = V(0.012, 0.408, -0.135) * H, V(0.024, 0.44, -0.215) * H
+	part(tree, V(7, 1, (to - from).Magnitude + 2), treeAt * CFrame.lookAt((from + to) / 2 - V(0, 0.5, 0), to - V(0, 0.5, 0)), RGB(255, 80, 200), nil, hidden)
+	-- fireflies light the stairs from outside the path, so heads do not glow: angle walked, height of the stairs there
+	for _, k in { { 75, 0.118 }, { 195, 0.22 }, { 270, 0.28 }, { 400, 0.372 }, { 530, 0.485 }, { 610, 0.532 }, { 720, 0.602 }, { 850, 0.682 }, { 950, 0.72 } } do
+		local a = math.rad(-k[1])
+		local fly = blob(tree, V(0.9, 0.9, 0.9), treeAt * C(math.cos(a) * 0.24 * H, k[2] * H + 12, math.sin(a) * 0.24 * H), RGB(255, 240, 150), M.Neon, { Name = "Firefly", CanCollide = false, CanQuery = false, CastShadow = false })
+		light(fly, RGB(255, 226, 170), 32, 0.7)
+		fly:SetAttribute("Home", fly.Position) -- Daylight.luau moves them and lights them after sunset
+		fly.Transparency, fly:FindFirstChildOfClass("PointLight").Enabled = 1, false
+	end
+	-- where wild aphids sit: x, height, z in tree heights; the rare ones live high up
+	local function step(walked, height, r) return V(math.cos(math.rad(-walked)) * r, height, math.sin(math.rad(-walked)) * r) end
+	for _, k in {
+		{ step(180, 0.208, 0.15), "Normal" }, { step(300, 0.302, 0.15), "Normal" }, { step(510, 0.47, 0.15), "Normal" },
+		{ V(0.184, 0.42, 0.258), "Normal" }, { V(0.026, 0.44, -0.281), "Normal" },
+		{ V(-0.169, 0.569, -0.189), "Rare" }, { step(945, 0.717, 0.125), "Rare" },
+	} do
+		local at = treeAt * (k[1] * H)
+		local away = (at - treeAt.Position) * V(1, 0, 1)
+		part(tree, V(1, 1, 1), CFrame.lookAlong(at, -away.Unit), RGB(0, 0, 0), nil, { Name = "Perch", Transparency = 1, CanCollide = false, CanQuery = false }):SetAttribute("Kind", k[2])
+	end
+	sign(part(tree, V(1, 1, 1), treeAt * C(0, 0.19 * H, 0), RGB(0, 0, 0), nil, { Transparency = 1, CanCollide = false, CanQuery = false }), "Aphid Tree", 0, RGB(190, 255, 150))
+
+	---------------------------------------------------------------- the aphid farm
+	local farm = Instance.new("Model")
+	farm.Name = "AphidFarm"
+	farm.Parent = world
+	local middle = V(-58, -54, -70)
+	sign(part(colony, V(1, 1, 1), C(-40, -43, -108), RGB(0, 0, 0), nil, { Transparency = 1, CanCollide = false, CanQuery = false }), "Aphid Farm", 0, RGB(190, 255, 150))
+	for i = 1, 6 do -- stalls in a ring, the way in stays open
+		local a = math.rad(-25 + 45 * (i - 1))
+		local at = middle + V(math.cos(a) * 12, 0, math.sin(a) * 12)
+		part(farm, V(1, 1, 1), CFrame.lookAt(at, middle), RGB(0, 0, 0), nil, { Name = "Stall" .. i, Transparency = 1, CanCollide = false, CanQuery = false })
+	end
+	for i = 0, 25 do -- twig fence along the wall
+		local a = i / 26 * math.pi * 2
+		local at = middle + V(math.cos(a) * 18, 0, math.sin(a) * 18)
+		if (at - V(-46, -54, -98)).Magnitude > 17 then
+			local face = CFrame.lookAt(at, middle)
+			pole(farm, 5, 0.8, face * C(0, 2.2, 0), RGB(150, 104, 66), M.Wood)
+			for _, y in { 1.8, 3.6 } do part(farm, V(4.6, 0.5, 0.5), face * C(0, y, 0), RGB(170, 120, 78), M.Wood) end
+		end
+	end
+	for i, k in { { 15.5, 4, 6 }, { -10, 13.5, 5 } } do glowshroom(middle + V(k[1], -2, k[2]), k[3], GLOW[i % 2 + 1]) end
+	light(part(farm, V(1, 1, 1), C(middle + V(0, 16, 0)), RGB(0, 0, 0), nil, { Name = "FarmLight", Transparency = 1, CanCollide = false, CanQuery = false }), RGB(225, 255, 190), 34, 0.45)
+	local feast, fc = station("Feast", "Honeydew Feast", middle, RGB(255, 226, 120))
+	feast.Base.Prompt.ActionText, feast.Base.Prompt.MaxActivationDistance = "Feed your ants (10 honeydew)", 9
+	pole(feast, 1.2, 6, fc * C(0, -2, 0), RGB(150, 104, 66), M.Wood)
+	light(blob(feast, V(5, 2.4, 5), fc * C(0, -1.4, 0), RGB(255, 190, 60), M.Neon), RGB(255, 200, 90), 14, 0.35)
 
 	---------------------------------------------------------------- spawn, light
 	world.Parent = workspace

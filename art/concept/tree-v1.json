@@ -1,0 +1,23 @@
+[
+  {
+    "created_at": "2026-12-24T19:02:52.439742Z",
+    "display_name": "Nano Banana Pro",
+    "id": "f7e8dac8-a981-4dd1-986d-dc6bf91db6d0",
+    "job_type": "nano_banana_pro",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_190252_f7e8dac8-a981-4dd1-986d-dc6bf91db6d0_min.webp",
+    "params": {
+      "application": null,
+      "aspect_ratio": "16:9",
+      "batch_size": 1,
+      "height": 768,
+      "input_image": null,
+      "input_images": [],
+      "prompt": "Game environment design sheet: three different design options for one BIG TREE in a garden, seen by a tiny ant-sized hero who climbs it in a family video game. Smooth chunky stylised 3D game render, rich colours, realistic bark and leaf detail, readable climbing path, whole tree visible from roots to top. Left: old oak with a thick trunk, big exposed roots as ramps, and wide flat branches spiralling upwards like a staircase. Middle: twisted trunk that winds upwards like a corkscrew ramp, with shelf mushrooms as steps and round leaf clusters. Right: thick trunk with a hollow door-like opening at the bottom, vines hanging down as ladders, and big flat leaves as platforms. Three separate trees side by side, evenly spaced, clean plain light grey background, no text, no creatures.",
+      "resolution": "1k",
+      "surface": null,
+      "width": 1376
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_190252_f7e8dac8-a981-4dd1-986d-dc6bf91db6d0.png",
+    "status": "completed"
+  }
+]

@@ -1,0 +1,29 @@
+[
+  {
+    "created_at": "2026-12-24T18:40:52.171454Z",
+    "display_name": "Nano Banana Pro",
+    "id": "3ab2d3a4-5a8c-4ef4-aae6-f08561744be2",
+    "job_type": "nano_banana_pro",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_184052_3ab2d3a4-5a8c-4ef4-aae6-f08561744be2_min.webp",
+    "params": {
+      "application": null,
+      "aspect_ratio": "1:1",
+      "batch_size": 1,
+      "height": 1024,
+      "input_image": null,
+      "input_images": [
+        {
+          "id": "c9b02205-24f7-4de3-b2e8-451f883409dc",
+          "type": "media_input",
+          "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/c9b02205-24f7-4de3-b2e8-451f883409dc.png"
+        }
+      ],
+      "prompt": "The ruby red queen ant with gold bands from the reference. Change two things: make the golden crown much bigger, about twice as wide and tall, thick solid gold with chunky points with ball tips and red gems, sitting firmly on top of her head between the antennae. She has exactly six limbs in total: two small front arms raised at the chest, and exactly four walking legs, two on each side. No other limbs. Keep the same character, colours, materials, face and three-quarter view facing left as the reference picture. One single character, whole body visible with space around it, plain light grey background, soft even studio light, no shadow on the body, no text. Limbs clearly separated from each other and from the body, chunky and thick enough for a 3D printed toy.",
+      "resolution": "1k",
+      "surface": null,
+      "width": 1024
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_184052_3ab2d3a4-5a8c-4ef4-aae6-f08561744be2.png",
+    "status": "completed"
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "created_at": "2026-12-24T18:53:34.747166Z",
+    "display_name": "Nano Banana Pro",
+    "id": "cf02c260-b369-48d1-b966-2a91bdebbda5",
+    "job_type": "nano_banana_pro",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_185334_cf02c260-b369-48d1-b966-2a91bdebbda5_min.webp",
+    "params": {
+      "application": null,
+      "aspect_ratio": "16:9",
+      "batch_size": 1,
+      "height": 768,
+      "input_image": null,
+      "input_images": [],
+      "prompt": "Game prop design sheet: three different design options for one big fresh green LEAF lying flat on the ground, used as a platform that a tiny ant-sized character stands on in a family video game. Realistic leaf shape and detail: clear central rib, branching side veins, soft natural colour variation, slightly thick and waxy, edges gently curled up, a short stem. Left: broad round heart-shaped leaf, bright green. Middle: classic oval pointed leaf with softly serrated edges, rich green with lighter yellow-green veins. Right: wide lobed oak-like leaf, deep green, with two small dew drops. Smooth high quality 3D game render, soft studio light, matching a vinyl-toy style game world. Three separate leaves side by side, evenly spaced, each fully visible, same three-quarter view from above, clean plain light grey background, no text, no creatures, no other objects.",
+      "resolution": "1k",
+      "surface": null,
+      "width": 1376
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_185334_cf02c260-b369-48d1-b966-2a91bdebbda5.png",
+    "status": "completed"
+  }
+]

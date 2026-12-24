@@ -27,21 +27,29 @@ end
 
 Hud.gui, Hud.make, Hud.label, Hud.round = gui, make, label, round
 
-local pill = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -88, 0, 10), Size = UDim2.fromOffset(190, 46), BackgroundColor3 = INK, BackgroundTransparency = 0.15 }, gui)
+local pill = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -166, 0, 10), Size = UDim2.fromOffset(190, 46), BackgroundColor3 = INK, BackgroundTransparency = 0.15 }, gui)
 round(pill, 23)
 local foodText = label({ Size = UDim2.fromScale(1, 1), TextSize = 26, TextColor3 = AMBER }, pill)
 local foodScale = make("UIScale", {}, pill)
 
-local gemPill = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 98, 0, 10), Size = UDim2.fromOffset(170, 46), BackgroundColor3 = INK, BackgroundTransparency = 0.15 }, gui)
+local gemPill = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 20, 0, 10), Size = UDim2.fromOffset(170, 46), BackgroundColor3 = INK, BackgroundTransparency = 0.15 }, gui)
 round(gemPill, 23)
 local gemText = label({ Size = UDim2.fromScale(1, 1), TextSize = 26, TextColor3 = Color3.fromRGB(130, 225, 255) }, gemPill)
 local gemScale = make("UIScale", {}, gemPill)
+
+local honeyPill = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 194, 0, 10), Size = UDim2.fromOffset(166, 46), BackgroundColor3 = INK, BackgroundTransparency = 0.15 }, gui)
+round(honeyPill, 23)
+local honeyText = label({ Size = UDim2.fromScale(1, 1), TextSize = 22, TextColor3 = Color3.fromRGB(255, 226, 120) }, honeyPill)
+local honeyScale = make("UIScale", {}, honeyPill)
 
 -- Dig Site: depth, antennae hint, way home
 local digInfo = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 92), Size = UDim2.new(0.9, 0, 0, 26), TextSize = 20, TextColor3 = Color3.fromRGB(130, 225, 255), Visible = false }, gui)
 make("UIStroke", { Color = INK, Thickness = 2 }, digInfo)
 Hud.HomeButton = make("TextButton", { Name = "HomeButton", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 68), Size = UDim2.fromOffset(136, 52), BackgroundColor3 = Color3.fromRGB(90, 200, 235), Text = "Climb out", TextColor3 = INK, TextSize = 20, FontFace = FONT, Visible = false }, gui)
 round(Hud.HomeButton, 14)
+
+Hud.DropButton = make("TextButton", { Name = "DropButton", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 130), Size = UDim2.fromOffset(136, 52), BackgroundColor3 = Color3.fromRGB(150, 230, 180), Text = "Let it go", TextColor3 = INK, TextSize = 20, FontFace = FONT, Visible = false }, gui)
+round(Hud.DropButton, 14)
 
 local goal = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 62), Size = UDim2.new(0.9, 0, 0, 26), TextSize = 20 }, gui)
 make("UIStroke", { Color = INK, Thickness = 2 }, goal)
@@ -53,6 +61,13 @@ local fill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = AM
 round(fill, 17)
 local barText = label({ Size = UDim2.fromScale(1, 1), TextSize = 20 }, bar)
 make("UIStroke", { Color = INK, Thickness = 2 }, barText)
+
+local feastText = label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -68), Size = UDim2.new(0.5, 0, 0, 26), TextSize = 20, TextColor3 = Color3.fromRGB(255, 226, 120), Visible = false }, gui)
+make("UIStroke", { Color = INK, Thickness = 2 }, feastText)
+function Hud.feast(seconds)
+	feastText.Visible = seconds > 0
+	if seconds > 0 then feastText.Text = `Honeydew feast! Ants work twice as fast  {math.ceil(seconds)}s` end
+end
 
 local notice = label({ AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 10, Position = UDim2.fromScale(0.5, 0.245), Size = UDim2.new(0.9, 0, 0, 40), TextSize = 30, TextTransparency = 1 }, gui)
 local noticeStroke = make("UIStroke", { Color = INK, Thickness = 3, Transparency = 1 }, notice)
@@ -107,12 +122,25 @@ local function refreshGems()
 	TweenService:Create(gemScale, TweenInfo.new(0.2), { Scale = 1 }):Play()
 end
 
+local function refreshHoney()
+	honeyText.Text = `Honeydew  {player:GetAttribute("Honeydew") or 0}`
+	honeyScale.Scale = 1.12
+	TweenService:Create(honeyScale, TweenInfo.new(0.2), { Scale = 1 }):Play()
+end
+local function refreshHolding()
+	Hud.DropButton.Visible = player:GetAttribute("HoldingAphid") ~= nil
+end
+
 function Hud.start()
 	gui.Parent = player:WaitForChild("PlayerGui")
 	player:GetAttributeChangedSignal("Carry"):Connect(refreshBar)
 	player:GetAttributeChangedSignal("Belly"):Connect(refreshBar)
 	player:GetAttributeChangedSignal("Food"):Connect(refreshFood)
 	player:GetAttributeChangedSignal("Gems"):Connect(refreshGems)
+	player:GetAttributeChangedSignal("Honeydew"):Connect(refreshHoney)
+	player:GetAttributeChangedSignal("HoldingAphid"):Connect(refreshHolding)
+	refreshHoney()
+	refreshHolding()
 	refreshBar()
 	refreshFood()
 	refreshGems()

@@ -1,0 +1,29 @@
+[
+  {
+    "created_at": "2026-12-24T19:02:52.208091Z",
+    "display_name": "Nano Banana Pro",
+    "id": "5c19a3ca-b872-4031-bf0c-75a54225e738",
+    "job_type": "nano_banana_pro",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_190252_5c19a3ca-b872-4031-bf0c-75a54225e738_min.webp",
+    "params": {
+      "application": null,
+      "aspect_ratio": "16:9",
+      "batch_size": 1,
+      "height": 768,
+      "input_image": null,
+      "input_images": [
+        {
+          "id": "01635560-869e-4454-96f7-823fdb0d2977",
+          "type": "media_input",
+          "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/01635560-869e-4454-96f7-823fdb0d2977.png"
+        }
+      ],
+      "prompt": "Character design sheet: three different design options for a tiny cute APHID, a plump sap-drinking bug that ants keep like little cows, for a family video game. Same art style as the reference picture: smooth vinyl-toy 3D game characters, big glossy black eyes with white highlight, chunky simple shapes. All have a round pear-shaped soft body, tiny head, two thin antennae, six very short stubby legs and two little tubes on the back. Left: fresh lime green, very round like a jelly bean, sleepy happy face. Middle: mint green with darker cow-like patches and a tiny golden bell around the neck. Right: soft translucent pastel green belly with glowing golden honeydew inside and a drop of honeydew on the tail. Three separate designs side by side, evenly spaced, each fully visible, same three-quarter view facing left, clean plain light grey background, no text, no other creatures.",
+      "resolution": "1k",
+      "surface": null,
+      "width": 1376
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_190252_5c19a3ca-b872-4031-bf0c-75a54225e738.png",
+    "status": "completed"
+  }
+]

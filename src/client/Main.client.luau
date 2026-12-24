@@ -3,7 +3,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
-local Lighting = game:GetService("Lighting")
 
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
@@ -12,6 +11,9 @@ local AntSquad = require(script.Parent:WaitForChild("AntSquad"))
 local AntUi = require(script.Parent:WaitForChild("AntUi"))
 local Digging = require(script.Parent:WaitForChild("Digging"))
 local QuestUi = require(script.Parent:WaitForChild("QuestUi"))
+local Characters = require(script.Parent:WaitForChild("Characters"))
+local Daylight = require(script.Parent:WaitForChild("Daylight"))
+local Herd = require(script.Parent:WaitForChild("Herd"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local W = Config.World
 
@@ -19,6 +21,8 @@ Hud.start()
 AntSquad.start(remotes:WaitForChild("AntWork"))
 task.spawn(AntUi.start, remotes:WaitForChild("Hatched"))
 task.spawn(QuestUi.start, remotes)
+Characters.start()
+Daylight.start()
 
 -- Input: one Bite action for mouse, keyboard, gamepad and touch
 local inputs = Instance.new("Folder")
@@ -45,8 +49,20 @@ for _, key in { Enum.KeyCode.H, Enum.KeyCode.DPadUp } do
 	b.KeyCode = key
 	b.Parent = homeAction
 end
+local dropAction = Instance.new("InputAction")
+dropAction.Name = "DropAphid"
+dropAction.Parent = context
+for _, key in { Enum.KeyCode.Q, Enum.KeyCode.DPadDown } do
+	local b = Instance.new("InputBinding")
+	b.KeyCode = key
+	b.Parent = dropAction
+end
+local dropTouch = Instance.new("InputBinding")
+dropTouch.UIButton = Hud.DropButton
+dropTouch.Parent = dropAction
 inputs.Parent = ReplicatedStorage
 homeAction.Pressed:Connect(Digging.start(remotes))
+task.spawn(function() dropAction.Pressed:Connect(Herd.start(remotes)) end)
 
 local function refreshInput()
 	Hud.BiteButton.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Touch
@@ -136,8 +152,6 @@ beam.Transparency = NumberSequence.new(0.35)
 beam.LightEmission, beam.FaceCamera = 0.6, true
 beam.Parent = workspace.Terrain
 
-local dayAmbient, dayOutdoor = Lighting.Ambient, Lighting.OutdoorAmbient
-local wasUnder = false
 local upgradeCost = math.huge
 while true do
 	task.wait(0.2)
@@ -146,13 +160,7 @@ while true do
 	if not root then beam.Enabled = false continue end
 	local pos = root.Position
 	local under = pos.Y < W.UndergroundY
-	if under ~= wasUnder then
-		wasUnder = under
-		TweenService:Create(Lighting, TweenInfo.new(1.2), {
-			Ambient = under and Color3.fromRGB(70, 52, 48) or dayAmbient,
-			OutdoorAmbient = under and Color3.fromRGB(40, 30, 34) or dayOutdoor,
-		}):Play()
-	end
+	Daylight.setUnder(under)
 
 	upgradeCost = math.huge
 	for key, def in Config.Upgrades do
@@ -162,7 +170,10 @@ while true do
 	local carry, cap, food = player:GetAttribute("Carry") or 0, player:GetAttribute("Belly") or 1, player:GetAttribute("Food") or 0
 	local antCount = player:GetAttribute("AntCount") or 0
 	local aim
-	if digGoal then
+	if player:GetAttribute("HoldingAphid") then
+		aim = under and W.Farm or W.TunnelMouth
+		Hud.goal(under and "Bring the aphid to the Aphid Farm" or "Carry the aphid down into the anthill")
+	elseif digGoal then
 		Hud.goal(digGoal)
 	elseif carry >= cap or (under and carry > 0) then
 		aim = under and W.PantryPad or W.TunnelMouth

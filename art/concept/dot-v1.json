@@ -1,0 +1,29 @@
+[
+  {
+    "created_at": "2026-12-24T18:34:14.062793Z",
+    "display_name": "Nano Banana Pro",
+    "id": "95491bdc-2cee-423a-8729-78433554acde",
+    "job_type": "nano_banana_pro",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_183414_95491bdc-2cee-423a-8729-78433554acde_min.webp",
+    "params": {
+      "application": null,
+      "aspect_ratio": "16:9",
+      "batch_size": 1,
+      "height": 768,
+      "input_image": null,
+      "input_images": [
+        {
+          "id": "01635560-869e-4454-96f7-823fdb0d2977",
+          "type": "media_input",
+          "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/01635560-869e-4454-96f7-823fdb0d2977.png"
+        }
+      ],
+      "prompt": "Character design sheet: three different design options for DOT, a cheerful, always hungry LADYBUG shopkeeper for a family video game. All have a round red shell with black spots, a black head, short antennae with ball tips and six short black legs. Left: classic very round and glossy, big smile, rosy cheeks. Middle: wearing a small white checkered picnic napkin around the neck, tongue licking her lips. Right: shell slightly open showing tiny translucent wings, a small daisy flower on her head, excited face. Same art style as the reference picture: smooth vinyl-toy 3D game characters, soft studio light, big glossy black eyes with a white highlight, chunky simple shapes, clean plain light grey background. Three separate designs side by side, evenly spaced, each fully visible, each in the same three-quarter view facing left, no overlap, no text, no labels, no other creatures.",
+      "resolution": "1k",
+      "surface": null,
+      "width": 1376
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_183414_95491bdc-2cee-423a-8729-78433554acde.png",
+    "status": "completed"
+  }
+]

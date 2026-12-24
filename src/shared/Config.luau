@@ -10,7 +10,11 @@ Config.World = {
 	UndergroundY = -8,
 	Nest = Vector3.new(-95, -53, -125),
 	Queen = Vector3.new(0, -51, -141),
+	Farm = Vector3.new(-58, -53, -70),
 }
+
+-- One full day in the garden, in seconds.
+Config.Sky = { DaySeconds = 360, NightSeconds = 120 }
 
 Config.Fields = {
 	{
@@ -106,6 +110,24 @@ function Config.royalCost(hatched: number): number
 	return math.floor(40 * 1.3 ^ math.min(hatched, 12))
 end
 
+-- Aphids live in the big tree and give honeydew on the farm. A drop forms every DropSeconds until MaxDrops.
+Config.Aphids = {
+	HerdSize = 6, FarmRadius = 19,
+	WalkSpeed = 24, CarrySpeed = 17,
+	CarryScale = 0.6, -- size on your head, compared to on the tree
+	DropSeconds = 40, MaxDrops = 5,
+	Kinds = {
+		Normal = { Title = "Aphid", Model = "Aphid", Length = 4.4, Yield = 1, Respawn = 30 },
+		Rare = { Title = "Golden aphid", Model = "RareAphid", Length = 5, Yield = 4, Respawn = 120 },
+	},
+	FeastCost = 10, FeastSeconds = 90, FeastMax = 300, FeastSpeed = 2,
+}
+-- Honeydew ready to milk. It builds up from the clock, so it also grows while you are away.
+function Config.aphidDrops(aphid, now: number): number
+	local drops = math.clamp(math.floor((now - aphid.Milked) / Config.Aphids.DropSeconds), 0, Config.Aphids.MaxDrops)
+	return drops * Config.Aphids.Kinds[aphid.Kind].Yield
+end
+
 -- The Dig Site: a box of layered earth east of its room. Bottom = where a layer ends.
 Config.Dig = {
 	Min = Vector3.new(96, -200, -244), Max = Vector3.new(244, -24, -4),
@@ -146,15 +168,15 @@ end
 Config.Quests = {
 	Order = { "Queen", "Dot", "Digby" },
 	Givers = {
-		Queen = { Name = "The Queen", Color = rgb(255, 205, 60), Marker = 20, Finished = "You built a kingdom out of crumbs. I could not be prouder! More adventures are coming." },
-		Dot = { Name = "Dot the Ladybug", Color = rgb(255, 110, 100), Marker = 9,
+		Queen = { Name = "The Queen", Color = rgb(255, 205, 60), Marker = 17.5, Finished = "You built a kingdom out of crumbs. I could not be prouder! More adventures are coming." },
+		Dot = { Name = "Dot the Ladybug", Color = rgb(255, 110, 100), Marker = 10,
 			More = "Nom nom nom! Still a little hungry, though.",
 			Wrong = "Smells nice, but that's not what I'm craving! Empty your belly at the pantry first.",
 			Lines = {
 			"Oh, hello! I counted my spots and now I'm hungry. Could you help?", "Rumour says you have the best jaws in the garden. Show me!",
 			"I'm throwing a party. Nobody told me parties need snacks!", "One more tiny favour? Well... tiny for a ladybug.",
 		} },
-		Digby = { Name = "Digby the Beetle", Color = rgb(120, 190, 255), Marker = 9, Lines = {
+		Digby = { Name = "Digby the Beetle", Color = rgb(120, 190, 255), Marker = 10, Lines = {
 			"Hard hat on? Good. There's shiny stuff in these walls!", "I dropped my lunch down there. Bring gems, I'll buy a new one.",
 			"I've dug here for forty days. That's six hundred in beetle years!", "My antennae say there's a hidden chamber out there. Yours should tingle too.",
 		} },

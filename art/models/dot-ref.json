@@ -1,0 +1,29 @@
+[
+  {
+    "created_at": "2026-12-24T18:40:51.675388Z",
+    "display_name": "Nano Banana Pro",
+    "id": "6ea244cc-a798-4c7a-9ecb-36865f4aefcb",
+    "job_type": "nano_banana_pro",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_184051_6ea244cc-a798-4c7a-9ecb-36865f4aefcb_min.webp",
+    "params": {
+      "application": null,
+      "aspect_ratio": "1:1",
+      "batch_size": 1,
+      "height": 1024,
+      "input_image": null,
+      "input_images": [
+        {
+          "id": "8ef53f72-f2b6-4d4c-a324-e245fcea7fc5",
+          "type": "media_input",
+          "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/8ef53f72-f2b6-4d4c-a324-e245fcea7fc5.png"
+        }
+      ],
+      "prompt": "The smiling ladybug from the reference with rosy cheeks. Exactly six short black legs, three on each side. Keep the same character, colours, materials, face and three-quarter view facing left as the reference picture. One single character, whole body visible with space around it, plain light grey background, soft even studio light, no shadow on the body, no text. Limbs clearly separated from each other and from the body, chunky and thick enough for a 3D printed toy.",
+      "resolution": "1k",
+      "surface": null,
+      "width": 1024
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_184051_6ea244cc-a798-4c7a-9ecb-36865f4aefcb.png",
+    "status": "completed"
+  }
+]

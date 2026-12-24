@@ -1,0 +1,29 @@
+[
+  {
+    "created_at": "2026-12-24T18:34:14.255508Z",
+    "display_name": "Nano Banana Pro",
+    "id": "74595735-895d-4ad4-9586-9e1dedbefe4b",
+    "job_type": "nano_banana_pro",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_183414_74595735-895d-4ad4-9586-9e1dedbefe4b_min.webp",
+    "params": {
+      "application": null,
+      "aspect_ratio": "16:9",
+      "batch_size": 1,
+      "height": 768,
+      "input_image": null,
+      "input_images": [
+        {
+          "id": "01635560-869e-4454-96f7-823fdb0d2977",
+          "type": "media_input",
+          "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/01635560-869e-4454-96f7-823fdb0d2977.png"
+        }
+      ],
+      "prompt": "Character design sheet: three different design options for the QUEEN ANT, a big, warm, motherly and majestic ant queen for a family video game. All have a friendly face, six legs, long curved antennae, a golden crown and a very large rounded abdomen. Left: deep ruby red queen with golden bands on the abdomen and a small tall golden crown. Middle: royal purple and gold queen with a fluffy cream fur collar like a royal cape and a jewelled crown. Right: warm amber and chocolate brown queen with small translucent wings and a crown shaped like honeycomb. Same art style as the reference picture: smooth vinyl-toy 3D game characters, soft studio light, big glossy black eyes with a white highlight, chunky simple shapes, clean plain light grey background. Three separate designs side by side, evenly spaced, each fully visible, each in the same three-quarter view facing left, no overlap, no text, no labels, no other creatures.",
+      "resolution": "1k",
+      "surface": null,
+      "width": 1376
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3FPLGYeQGaF3h1FPXw047aqamJS/hf_20261224_183414_74595735-895d-4ad4-9586-9e1dedbefe4b.png",
+    "status": "completed"
+  }
+]

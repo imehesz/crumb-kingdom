@@ -43,7 +43,7 @@ local markers = {}
 local function drawMarkers()
 	local stations = workspace:FindFirstChild("World") and workspace.World:FindFirstChild("Stations")
 	for _, q in active do
-		local base = stations and stations:FindFirstChild("Talk" .. q.giver) and stations["Talk" .. q.giver]:FindFirstChild("Base")
+		local base = stations and stations:FindFirstChild("Talk" .. q.giver) and (stations["Talk" .. q.giver]:FindFirstChild("Solid") or stations["Talk" .. q.giver]:FindFirstChild("Base"))
 		if base and (not markers[q.giver] or markers[q.giver].Adornee ~= base) then
 			if markers[q.giver] then markers[q.giver]:Destroy() end
 			local bb = make("BillboardGui", { Adornee = base, Size = UDim2.fromScale(4, 5), StudsOffsetWorldSpace = Vector3.new(0, Q.Givers[q.giver].Marker, 0), LightInfluence = 0, MaxDistance = 220, ResetOnSpawn = false }, player.PlayerGui)
