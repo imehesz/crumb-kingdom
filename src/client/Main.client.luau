@@ -17,6 +17,7 @@ local Herd = require(script.Parent:WaitForChild("Herd"))
 local BeetleView = require(script.Parent:WaitForChild("BeetleView"))
 local SpiderView = require(script.Parent:WaitForChild("SpiderView"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
+local SettingsUi = require(script.Parent:WaitForChild("SettingsUi"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local W = Config.World
 
@@ -28,6 +29,7 @@ Characters.start()
 Daylight.start(RunService:IsStudio() and remotes:WaitForChild("SkipTime") or nil)
 task.spawn(BeetleView.start, remotes:WaitForChild("Hurt"))
 task.spawn(Sounds.start, remotes)
+task.spawn(SettingsUi.start, remotes)
 task.spawn(SpiderView.start, remotes:WaitForChild("SpiderFx"))
 
 -- Input: one Bite action for mouse, keyboard, gamepad and touch
@@ -99,7 +101,7 @@ end
 
 local nextBite = 0
 RunService.Heartbeat:Connect(function()
-	if not player:GetAttribute("Loaded") or not biteAction:GetState() or AntUi.isOpen() or os.clock() < nextBite or not rootPart() then return end
+	if not player:GetAttribute("Loaded") or not biteAction:GetState() or Hud.panelOpen() or os.clock() < nextBite or not rootPart() then return end
 	nextBite = os.clock() + Config.Gather.Cooldown
 	chomp()
 	if Config.inDigZone(rootPart().Position) then

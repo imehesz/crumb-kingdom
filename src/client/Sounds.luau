@@ -4,7 +4,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
-local Hud = require(script.Parent:WaitForChild("Hud"))
 local player = Players.LocalPlayer
 
 local Sounds = {}
@@ -14,14 +13,30 @@ local speaker = Instance.new("AudioDeviceOutput")
 speaker.Player = player
 speaker.Parent = folder
 
-local function newPlayer(name, volume)
+local function connect(from, to)
+	local wire = Instance.new("Wire")
+	wire.SourceInstance, wire.TargetInstance = from, to
+	wire.Parent = from
+end
+-- Music and effects each pass through their own volume knob, set in the settings panel (0 to 1)
+local function knob(key)
+	local fader = Instance.new("AudioFader")
+	fader.Name = key
+	connect(fader, speaker)
+	fader.Parent = folder
+	local function refresh() fader.Volume = (player:GetAttribute(key) or 0) ^ 1.6 end -- ears hear the lower half as almost as loud
+	player:GetAttributeChangedSignal(key):Connect(refresh)
+	refresh()
+	return fader
+end
+local musicKnob, effectsKnob = knob("MusicVolume"), knob("EffectsVolume")
+
+local function newPlayer(name, volume, output)
 	local id = Config.Sounds[name]
 	if not id or id == 0 then return nil end
 	local p = Instance.new("AudioPlayer")
 	p.Name, p.Asset, p.Volume = name, "rbxassetid://" .. id, volume
-	local wire = Instance.new("Wire")
-	wire.SourceInstance, wire.TargetInstance = p, speaker
-	wire.Parent = p
+	connect(p, output)
 	p.Parent = folder
 	return p
 end
@@ -58,7 +73,7 @@ local function loadEffects()
 	for name in Config.Sounds do
 		if name == "garden" or name == "night" or name == "anthill" or name == "raid" or name == "boss" then continue end
 		local pool = { next = 0 }
-		for i = 1, 2 do pool[i] = newPlayer(name, 0) end
+		for i = 1, 2 do pool[i] = newPlayer(name, 0, effectsKnob) end
 		pools[name] = pool
 	end
 end
@@ -69,7 +84,7 @@ local FADE = 1.6
 local tracks = {}
 
 local function wanted()
-	if player:GetAttribute("MusicOff") then return nil end
+	if (player:GetAttribute("MusicVolume") or 0) <= 0 then return nil end
 	local spider = workspace:FindFirstChild("Spider")
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local state = spider and spider:GetAttribute("State")
@@ -81,7 +96,7 @@ end
 
 local function startMusic()
 	for name in MUSIC do
-		local p = newPlayer(name, 0)
+		local p = newPlayer(name, 0, musicKnob)
 		if p then
 			p.Looping = true
 			tracks[name] = p
@@ -102,20 +117,6 @@ local function startMusic()
 			end
 		end
 	end)
-end
-
-local function musicButton(remote)
-	local button = Hud.make("TextButton", { Name = "MusicButton", Position = UDim2.new(0, 14, 0.36, 60), Size = UDim2.fromOffset(116, 46), BackgroundColor3 = Hud.INK, BackgroundTransparency = 0.15, FontFace = Hud.FONT, TextSize = 18, TextColor3 = Hud.CREAM }, Hud.gui)
-	Hud.round(button, 16)
-	Hud.layout(button, { Position = UDim2.fromOffset(8, 52), Size = UDim2.fromOffset(104, 40), TextSize = 16 }, { Position = UDim2.fromOffset(14, 70) })
-	local function refresh()
-		local off = player:GetAttribute("MusicOff")
-		button.Text = off and "Music: off" or "Music: on"
-		button.TextTransparency = off and 0.45 or 0
-	end
-	button.Activated:Connect(function() remote:FireServer(not player:GetAttribute("MusicOff")) end)
-	player:GetAttributeChangedSignal("MusicOff"):Connect(refresh)
-	refresh()
 end
 
 ---------------------------------------------------------------- what makes which sound
@@ -146,7 +147,6 @@ function Sounds.start(remotes)
 	folder.Parent = SoundService
 	startMusic()
 	loadEffects()
-	musicButton(remotes:WaitForChild("SetMusicOff"))
 	-- a save that is loading changes every number at once: stay quiet until that is over
 	while not player:GetAttribute("Loaded") do task.wait(0.2) end
 	task.wait(1)

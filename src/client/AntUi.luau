@@ -114,8 +114,10 @@ local function refresh()
 	end
 end
 
-function AntUi.isOpen() return panel.Visible end
-function AntUi.toggle() panel.Visible = not panel.Visible refresh() end
+function AntUi.toggle()
+	Hud.showPanel(panel, not panel.Visible)
+	refresh()
+end
 
 -- Colors of an ant start loading when it is first drawn: draw one of each in a dot nobody sees,
 -- so a new ant is never white at its big reveal
@@ -129,7 +131,7 @@ function AntUi.start(hatched)
 	task.spawn(warmUp)
 	hatched.OnClientEvent:Connect(AntUi.reveal)
 	button.Activated:Connect(AntUi.toggle)
-	close.Activated:Connect(function() panel.Visible = false end)
+	close.Activated:Connect(function() Hud.showPanel(panel, false) end)
 	local folder = player:WaitForChild("Ants")
 	folder.ChildAdded:Connect(function() task.defer(refresh) end)
 	folder.ChildRemoved:Connect(function() task.defer(refresh) end)

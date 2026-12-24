@@ -31,7 +31,7 @@ local Dialog = remote("Dialog")
 local Milk, DropAphid = remote("Milk"), remote("DropAphid")
 local Hurt = remote("Hurt")
 local SpiderFx = remote("SpiderFx")
-local SetMusicOff = remote("SetMusicOff")
+local SetVolume = remote("SetVolume")
 local SkipTime = RunService:IsStudio() and remote("SkipTime") or nil
 local StartOver = RunService:IsStudio() and remote("StartOver") or nil
 remotes.Parent = ReplicatedStorage
@@ -97,13 +97,14 @@ local function apply(player, data)
 	Aphids.load(player, data.Honeydew, data.Herd)
 	Quests.load(player, data.Quests)
 	player:SetAttribute("SpiderWins", data.SpiderWins or 0)
-	player:SetAttribute("MusicOff", data.MusicOff == true)
+	player:SetAttribute("MusicVolume", data.MusicVolume or (data.MusicOff and 0 or 1)) -- older saves only knew on and off
+	player:SetAttribute("EffectsVolume", data.EffectsVolume or 1)
 end
 
 local function collect(player)
 	if not player:GetAttribute("Loaded") then return nil end
 	local data = { Version = 1, Levels = {}, Ants = Ants.list(player), Quests = Quests.data(player), Contents = Belly.data(player), Herd = Aphids.data(player) }
-	for _, key in { "Food", "FoodTotal", "Gems", "Carry", "Honeydew", "EggsHatched", "RoyalHatched", "SpiderWins", "MusicOff" } do data[key] = player:GetAttribute(key) end
+	for _, key in { "Food", "FoodTotal", "Gems", "Carry", "Honeydew", "EggsHatched", "RoyalHatched", "SpiderWins", "MusicVolume", "EffectsVolume" } do data[key] = player:GetAttribute(key) end
 	for key in Config.Upgrades do data.Levels[key] = player:GetAttribute(key .. "Level") end
 	return data
 end
@@ -201,8 +202,9 @@ task.spawn(DigSite.start, antApi)
 Quests.start(antApi)
 Save.start(collect)
 Leaderboard.start()
-SetMusicOff.OnServerEvent:Connect(function(player, off)
-	if player:GetAttribute("Loaded") then player:SetAttribute("MusicOff", off == true) end
+SetVolume.OnServerEvent:Connect(function(player, key, value)
+	if not player:GetAttribute("Loaded") or key ~= "MusicVolume" and key ~= "EffectsVolume" then return end
+	if type(value) == "number" and value >= 0 and value <= 1 then player:SetAttribute(key, value) end
 end)
 if SkipTime then
 	SkipTime.OnServerEvent:Connect(function()

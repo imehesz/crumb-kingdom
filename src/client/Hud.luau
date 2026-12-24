@@ -121,6 +121,15 @@ Hud.layout(Hud.BiteButton, { Position = UDim2.new(1, -106, 1, -14), Size = UDim2
 Hud.layout(Hud.HomeButton, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 122), Size = UDim2.fromOffset(118, 46) }, { AnchorPoint = Vector2.one, Position = UDim2.new(1, -185, 1, -214) })
 Hud.layout(Hud.DropButton, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -138, 0, 122), Size = UDim2.fromOffset(118, 46) }, { AnchorPoint = Vector2.one, Position = UDim2.new(1, -185, 1, -274) })
 
+-- Only one big panel at a time
+local openPanel
+function Hud.showPanel(panel, on)
+	if openPanel then openPanel.Visible = false end
+	openPanel = on and panel or nil
+	panel.Visible = on
+end
+function Hud.panelOpen() return openPanel ~= nil end
+
 function Hud.digInfo(text)
 	digInfo.Visible = text ~= nil
 	if text and digInfo.Text ~= text then digInfo.Text = text end
